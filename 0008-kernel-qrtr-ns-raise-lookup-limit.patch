@@ -1,0 +1,28 @@
+From: FroggerPro build fixes
+Subject: [PATCH] net: qrtr: ns: raise global lookup cap 64 -> 1024
+
+The 6.6.143 AOSP merge (c566814c4a5e) added QRTR_NS_MAX_LOOKUPS=64. The
+counter is global for all local clients, and sm7750 needs more than 64
+concurrent QMI lookups. Further lookups get -ENOSPC, the QTI sensors HAL
+never finds its SSC services, sensorservice never registers, and
+system_server blocks forever behind the boot animation.
+---
+diff --git a/device/nothing/FroggerPro-kernel/android_kernel_msm-6.6_nothing_sm7750/net/qrtr/ns.c b/device/nothing/FroggerPro-kernel/android_kernel_msm-6.6_nothing_sm7750/net/qrtr/ns.c
+index 31bcfea43fe8..b9879b245673 100644
+--- a/device/nothing/FroggerPro-kernel/android_kernel_msm-6.6_nothing_sm7750/net/qrtr/ns.c
++++ b/device/nothing/FroggerPro-kernel/android_kernel_msm-6.6_nothing_sm7750/net/qrtr/ns.c
+@@ -87,10 +87,11 @@ struct qrtr_node {
+  */
+ #define QRTR_NS_MAX_SERVERS 256
+ 
+-/* Max lookup limit is chosen based on the current platform requirements. If the
+- * requirement changes in the future, this value can be increased.
++/* lookup_count is global across all local clients, not per client. Qualcomm
++ * platforms register far more than 64 concurrent QMI lookups (the sensors HAL
++ * alone opens one per sensor type), so 64 starves sensorservice and hangs boot.
+  */
+-#define QRTR_NS_MAX_LOOKUPS 64
++#define QRTR_NS_MAX_LOOKUPS 1024
+ 
+ /* Max nodes limit is chosen based on the current platform requirements.
+  * If the requirement changes in the future, this value can be increased.

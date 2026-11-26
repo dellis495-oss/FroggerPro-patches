@@ -1,0 +1,1325 @@
+diff --git a/packages/apps/Launcher3/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java b/packages/apps/Launcher3/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
+index ea1949b625..dba73f9145 100644
+--- a/packages/apps/Launcher3/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
++++ b/packages/apps/Launcher3/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
+@@ -552,6 +552,9 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+                 || container == CONTAINER_ALL_APPS_PREDICTION)) {
+             shortcuts.add(ADD_TO_HOME_SCREEN);
+         }
++        if (container == CONTAINER_ALL_APPS || container == CONTAINER_ALL_APPS_PREDICTION) {
++            shortcuts.add(SystemShortcut.KAERU_CATEGORY);
++        }
+         shortcuts.add(DONT_SUGGEST_APP);
+         shortcuts.add(PRIVATE_PROFILE_INSTALL);
+         if (Flags.enablePrivateSpace()) {
+diff --git a/packages/apps/Launcher3/res/values/lineage_strings.xml b/packages/apps/Launcher3/res/values/lineage_strings.xml
+index f223b4c384..47af7bc2f8 100644
+--- a/packages/apps/Launcher3/res/values/lineage_strings.xml
++++ b/packages/apps/Launcher3/res/values/lineage_strings.xml
+@@ -77,4 +77,20 @@
+     <string name="trust_apps_help">Help</string>
+     <string name="trust_apps_info_hidden">Hidden apps and their widgets are hidden from the drawer</string>
+     <string name="trust_apps_info_protected">Protected apps require authentication to be opened from the launcher</string>
++
++    <!-- Ryū KaeruOS Nova-style launcher features -->
++    <string name="kaeru_settings_category_title">Ryū KaeruOS</string>
++    <string name="kaeru_drawer_categories_title">Categorized app drawer &amp; tabs</string>
++    <string name="kaeru_drawer_categories_summary">Group apps into Nova-style security tabs and collapsible sections</string>
++    <string name="kaeru_backup_layout_title">Export launcher backup</string>
++    <string name="kaeru_backup_layout_summary">Save drawer categories, launcher preferences, and layout snapshot to JSON</string>
++    <string name="kaeru_restore_layout_title">Import launcher backup</string>
++    <string name="kaeru_restore_layout_summary">Restore drawer categories and launcher preferences from a JSON backup</string>
++    <string name="kaeru_reset_categories_title">Reset drawer categories</string>
++    <string name="kaeru_reset_categories_summary">Restore default Ryū KaeruOS category tabs and expanded sections</string>
++    <string name="kaeru_reset_categories_done">Drawer categories reset to Ryū KaeruOS defaults</string>
++    <string name="kaeru_category_shortcut_label">Category</string>
++    <string name="kaeru_category_dialog_title">Category for %1$s</string>
++    <string name="kaeru_category_reset_default">Default</string>
++    <string name="kaeru_category_moved_toast">Moved to %1$s</string>
+ </resources>
+diff --git a/packages/apps/Launcher3/res/xml/launcher_preferences.xml b/packages/apps/Launcher3/res/xml/launcher_preferences.xml
+index 3ef7795214..9493033314 100644
+--- a/packages/apps/Launcher3/res/xml/launcher_preferences.xml
++++ b/packages/apps/Launcher3/res/xml/launcher_preferences.xml
+@@ -27,7 +27,7 @@
+         android:summaryOff="@string/settings_lock_layout_summary_off" />
+ 
+     <SwitchPreferenceCompat
+-        android:defaultValue="false"
++        android:defaultValue="true"
+         android:key="pref_sleep_gesture"
+         android:persistent="true"
+         android:title="@string/pref_sleep_gesture_title"
+@@ -47,7 +47,7 @@
+         android:key="pref_add_icon_to_home"
+         android:title="@string/auto_add_shortcuts_label"
+         android:summary="@string/auto_add_shortcuts_description"
+-        android:defaultValue="true"
++        android:defaultValue="false"
+         android:persistent="true"
+         launcher:logIdOn="613"
+         launcher:logIdOff="614" />
+@@ -104,4 +104,29 @@
+         android:key="pref_trust_apps"
+         android:title="@string/trust_apps_manager_name" />
+ 
++    <SwitchPreferenceCompat
++        android:key="pref_kaeru_drawer_categories"
++        android:title="@string/kaeru_drawer_categories_title"
++        android:summary="@string/kaeru_drawer_categories_summary"
++        android:defaultValue="true"
++        android:persistent="true" />
++
++    <Preference
++        android:key="pref_kaeru_backup_layout"
++        android:title="@string/kaeru_backup_layout_title"
++        android:summary="@string/kaeru_backup_layout_summary"
++        android:persistent="false" />
++
++    <Preference
++        android:key="pref_kaeru_restore_layout"
++        android:title="@string/kaeru_restore_layout_title"
++        android:summary="@string/kaeru_restore_layout_summary"
++        android:persistent="false" />
++
++    <Preference
++        android:key="pref_kaeru_reset_categories"
++        android:title="@string/kaeru_reset_categories_title"
++        android:summary="@string/kaeru_reset_categories_summary"
++        android:persistent="false" />
++
+ </androidx.preference.PreferenceScreen>
+diff --git a/packages/apps/Launcher3/src/com/android/launcher3/Launcher.java b/packages/apps/Launcher3/src/com/android/launcher3/Launcher.java
+index 9d3341aa30..8c7e94e17c 100644
+--- a/packages/apps/Launcher3/src/com/android/launcher3/Launcher.java
++++ b/packages/apps/Launcher3/src/com/android/launcher3/Launcher.java
+@@ -2811,9 +2811,10 @@ public class Launcher extends StatefulActivity<LauncherState>
+             boolean isPinnable = itemInfo instanceof ItemInfoWithIcon info
+                     && (info.runtimeStatusFlags & FLAG_NOT_PINNABLE) == 0;
+             if (isPinnable) {
+-                return Stream.of(APP_INFO, WIDGETS, INSTALL, ADD_TO_HOME_SCREEN);
++                return Stream.of(APP_INFO, WIDGETS, INSTALL, ADD_TO_HOME_SCREEN,
++                        SystemShortcut.KAERU_CATEGORY);
+             } else {
+-                return Stream.of(APP_INFO, WIDGETS, INSTALL);
++                return Stream.of(APP_INFO, WIDGETS, INSTALL, SystemShortcut.KAERU_CATEGORY);
+             }
+         }
+         return Stream.of(APP_INFO, WIDGETS, INSTALL);
+diff --git a/packages/apps/Launcher3/src/com/android/launcher3/LauncherPrefs.kt b/packages/apps/Launcher3/src/com/android/launcher3/LauncherPrefs.kt
+index c624c3530d..81a2ee098f 100644
+--- a/packages/apps/Launcher3/src/com/android/launcher3/LauncherPrefs.kt
++++ b/packages/apps/Launcher3/src/com/android/launcher3/LauncherPrefs.kt
+@@ -265,7 +265,8 @@ constructor(@ApplicationContext private val encryptedContext: Context) {
+         @JvmField val DRAWER_OPEN_KEYBOARD = backedUpItem("pref_drawer_open_keyboard", false)
+         @JvmField val SHOW_DESKTOP_LABELS = backedUpItem("pref_desktop_show_labels", true)
+         @JvmField val SHOW_DRAWER_LABELS = backedUpItem("pref_drawer_show_labels", true)
+-        @JvmField val SLEEP_GESTURE = backedUpItem("pref_sleep_gesture", false)
++        @JvmField val SLEEP_GESTURE = backedUpItem("pref_sleep_gesture", true)
++        @JvmField val KAERU_DRAWER_CATEGORIES = backedUpItem("pref_kaeru_drawer_categories", true)
+         @JvmField val WORKSPACE_LOCK = backedUpItem("pref_workspace_lock", false)
+         @JvmField
+         val PROMISE_ICON_IDS = nonRestorableItem(InstallSessionHelper.PROMISE_ICON_IDS, "")
+diff --git a/packages/apps/Launcher3/src/com/android/launcher3/allapps/AlphabeticalAppsList.java b/packages/apps/Launcher3/src/com/android/launcher3/allapps/AlphabeticalAppsList.java
+index b0e467f94b..4c9c6893f1 100644
+--- a/packages/apps/Launcher3/src/com/android/launcher3/allapps/AlphabeticalAppsList.java
++++ b/packages/apps/Launcher3/src/com/android/launcher3/allapps/AlphabeticalAppsList.java
+@@ -46,9 +46,13 @@ import com.android.launcher3.views.ActivityContext;
+ 
+ import java.io.PrintWriter;
+ import java.util.ArrayList;
++import java.util.HashMap;
++import java.util.HashSet;
++import java.util.LinkedHashMap;
+ import java.util.List;
+ import java.util.Map;
+ import java.util.Objects;
++import java.util.Set;
+ import java.util.TreeMap;
+ import java.util.function.Predicate;
+ import java.util.stream.Collectors;
+@@ -114,6 +118,21 @@ public class AlphabeticalAppsList implements AllAppsStore.OnUpdateListener {
+     private int mNumAppRowsInAdapter;
+     private Predicate<ItemInfo> mItemFilter;
+     private final boolean mSortSections;
++    private final Runnable mKaeruPrefsListener = this::updateAdapterItems;
++
++    public void toggleCategoryCollapsed(String categoryTitle) {
++        KaeruDrawerPrefs.toggleCategoryCollapsed(mActivityContext.asContext(), categoryTitle);
++    }
++
++    public void selectKaeruTab(String tabKey) {
++        KaeruDrawerPrefs.setActiveTab(mActivityContext.asContext(), tabKey);
++    }
++
++    public void toggleKaeruCategorizedMode() {
++        Context ctx = mActivityContext.asContext();
++        boolean current = KaeruDrawerPrefs.isCategorizedDrawerEnabled(ctx);
++        KaeruDrawerPrefs.setCategorizedDrawerEnabled(ctx, !current);
++    }
+ 
+     public AlphabeticalAppsList(ActivityContext activityContext, @Nullable AllAppsStore appsStore,
+             WorkProfileManager workProfileManager, PrivateProfileManager privateProfileManager) {
+@@ -129,6 +148,7 @@ public class AlphabeticalAppsList implements AllAppsStore.OnUpdateListener {
+         if (mAllAppsStore != null) {
+             mAllAppsStore.addUpdateListener(this);
+         }
++        KaeruDrawerPrefs.addChangeListener(mKaeruPrefsListener);
+         mPrivateProfileAppScrollerBadge = new SpannableString(" ");
+         mPrivateProfileAppScrollerBadge.setSpan(new ImageSpan(context, Flags.letterFastScroller()
+                         ? R.drawable.ic_private_profile_letter_list_fast_scroller_badge :
+@@ -341,7 +361,9 @@ public class AlphabeticalAppsList implements AllAppsStore.OnUpdateListener {
+                 item.rowIndex = 0;
+                 if (BaseAllAppsAdapter.isDividerViewType(item.viewType)
+                         || BaseAllAppsAdapter.isPrivateSpaceHeaderView(item.viewType)
+-                        || BaseAllAppsAdapter.isPrivateSpaceSysAppsDividerView(item.viewType)) {
++                        || BaseAllAppsAdapter.isPrivateSpaceSysAppsDividerView(item.viewType)
++                        || BaseAllAppsAdapter.isKaeruCategoryHeaderView(item.viewType)
++                        || BaseAllAppsAdapter.isKaeruTabBarView(item.viewType)) {
+                     numAppsInSection = 0;
+                 } else if (BaseAllAppsAdapter.isIconViewType(item.viewType)) {
+                     if (numAppsInSection % mNumAppsPerRowAllApps == 0) {
+@@ -462,6 +484,16 @@ public class AlphabeticalAppsList implements AllAppsStore.OnUpdateListener {
+                     allMatch(mPrivateProviderManager.getItemInfoMatcher());
+         }
+         Log.d(TAG, "Adding apps with sections. HasPrivateApps: " + hasPrivateApps);
++        if (!hasPrivateApps && mWorkProviderManager == null && !appList.isEmpty()) {
++            return addKaeruCategorizedApps(appList, position);
++        }
++        return addClassicAlphabeticalApps(appList, position, hasPrivateApps);
++    }
++
++    private int addClassicAlphabeticalApps(
++            List<AppInfo> appList, int startPosition, boolean hasPrivateApps) {
++        String lastSectionName = null;
++        int position = startPosition;
+         for (int i = 0; i < appList.size(); i++) {
+             AppInfo info = appList.get(i);
+             // Apply decorator to private apps.
+@@ -491,6 +523,76 @@ public class AlphabeticalAppsList implements AllAppsStore.OnUpdateListener {
+         return position;
+     }
+ 
++    private int addKaeruCategorizedApps(List<AppInfo> appList, int startPosition) {
++        Context ctx = mActivityContext.asContext();
++        boolean categorized = KaeruDrawerPrefs.isCategorizedDrawerEnabled(ctx);
++        String activeTab = KaeruDrawerPrefs.getActiveTab(ctx);
++        Map<String, String> overrides = KaeruDrawerPrefs.getCustomCategoryOverrides(ctx);
++
++        Map<String, List<AppInfo>> buckets = new LinkedHashMap<>();
++        for (String[] def : KaeruDrawerPrefs.CATEGORIES) {
++            buckets.put(def[0], new ArrayList<>());
++        }
++        for (AppInfo info : appList) {
++            String cat = KaeruDrawerPrefs.getCategoryForPackage(
++                    ctx, info.getTargetPackage(), overrides);
++            List<AppInfo> bucket = buckets.get(cat);
++            if (bucket == null) {
++                bucket = buckets.get(KaeruDrawerPrefs.CAT_INSTALLED);
++            }
++            bucket.add(info);
++        }
++
++        List<String[]> visibleTabs = new ArrayList<>();
++        StringBuilder sig = new StringBuilder();
++        for (String[] def : KaeruDrawerPrefs.CATEGORIES) {
++            List<AppInfo> group = buckets.get(def[0]);
++            if (group != null && !group.isEmpty()) {
++                visibleTabs.add(new String[] {def[0], def[1]});
++                sig.append(def[1]).append(':').append(group.size()).append(';');
++            }
++        }
++        // If activeTab is now empty, fall back cleanly to ALL.
++        if (!KaeruDrawerPrefs.TAB_ALL.equals(activeTab)) {
++            List<AppInfo> activeGroup = buckets.get(activeTab);
++            if (activeGroup == null || activeGroup.isEmpty()) {
++                activeTab = KaeruDrawerPrefs.TAB_ALL;
++            }
++        }
++
++        int position = startPosition;
++        // Nova-style horizontal category tab strip at top of personal drawer
++        mAdapterItems.add(AdapterItem.asKaeruTabBar(
++                activeTab, categorized, visibleTabs, sig.toString()));
++        position++;
++
++        if (!categorized) {
++            return addClassicAlphabeticalApps(appList, position, false);
++        }
++
++        Set<String> collapsedSet = KaeruDrawerPrefs.getCollapsedCategories(ctx);
++        boolean singleTabMode = !KaeruDrawerPrefs.TAB_ALL.equals(activeTab);
++
++        for (String[] def : KaeruDrawerPrefs.CATEGORIES) {
++            String title = def[0];
++            String badge = def[2];
++            if (singleTabMode && !activeTab.equals(title)) continue;
++            List<AppInfo> group = buckets.get(title);
++            if (group == null || group.isEmpty()) continue;
++            boolean collapsed = !singleTabMode && collapsedSet.contains(title);
++            mAdapterItems.add(AdapterItem.asKaeruCategoryHeader(title, group.size(), collapsed));
++            mFastScrollerSections.add(new FastScrollSectionInfo(badge, position));
++            position++;
++            if (!collapsed) {
++                for (AppInfo info : group) {
++                    mAdapterItems.add(AdapterItem.asApp(info));
++                    position++;
++                }
++            }
++        }
++        return position;
++    }
++
+     private boolean isPrivateSpaceApp(AppInfo appInfo) {
+         return appInfo != null && Objects.equals(appInfo.getTargetPackage(), PRIVATE_SPACE_PACKAGE);
+     }
+diff --git a/packages/apps/Launcher3/src/com/android/launcher3/allapps/BaseAllAppsAdapter.java b/packages/apps/Launcher3/src/com/android/launcher3/allapps/BaseAllAppsAdapter.java
+index e63a08cccb..c3961c136e 100644
+--- a/packages/apps/Launcher3/src/com/android/launcher3/allapps/BaseAllAppsAdapter.java
++++ b/packages/apps/Launcher3/src/com/android/launcher3/allapps/BaseAllAppsAdapter.java
+@@ -25,13 +25,20 @@ import static com.android.launcher3.allapps.SectionDecorationInfo.ROUND_TOP_RIGH
+ import static com.android.launcher3.allapps.UserProfileManager.STATE_DISABLED;
+ import static com.android.launcher3.allapps.UserProfileManager.STATE_ENABLED;
+ 
++import android.graphics.Color;
++import android.graphics.Typeface;
++import android.graphics.drawable.GradientDrawable;
+ import android.util.Log;
++import android.util.TypedValue;
++import android.view.Gravity;
+ import android.view.LayoutInflater;
+ import android.view.View;
+ import android.view.View.OnClickListener;
+ import android.view.View.OnFocusChangeListener;
+ import android.view.View.OnLongClickListener;
+ import android.view.ViewGroup;
++import android.widget.HorizontalScrollView;
++import android.widget.LinearLayout;
+ import android.widget.RelativeLayout;
+ import android.widget.TextView;
+ 
+@@ -68,7 +75,11 @@ public abstract class BaseAllAppsAdapter
+     public static final int VIEW_TYPE_PRIVATE_SPACE_SYS_APPS_DIVIDER = 1 << 7;
+     public static final int VIEW_TYPE_BOTTOM_VIEW_TO_SCROLL_TO = 1 << 8;
+     public static final int VIEW_TYPE_PRIVATE_SPACE_APP_ICON = 1 << 9;
+-    public static final int NEXT_ID = 10;
++    // Ryū KaeruOS categorized app drawer section header (collapsible)
++    public static final int VIEW_TYPE_KAERU_CATEGORY_HEADER = 1 << 10;
++    // Ryū KaeruOS Nova-style horizontal category tab strip + A-Z mode toggle
++    public static final int VIEW_TYPE_KAERU_TAB_BAR = 1 << 11;
++    public static final int NEXT_ID = 12;
+ 
+     // Common view type masks
+     public static final int VIEW_TYPE_MASK_DIVIDER = VIEW_TYPE_ALL_APPS_DIVIDER;
+@@ -78,6 +89,10 @@ public abstract class BaseAllAppsAdapter
+             VIEW_TYPE_PRIVATE_SPACE_HEADER;
+     public static final int VIEW_TYPE_MASK_PRIVATE_SPACE_SYS_APPS_DIVIDER =
+             VIEW_TYPE_PRIVATE_SPACE_SYS_APPS_DIVIDER;
++    public static final int VIEW_TYPE_MASK_KAERU_CATEGORY_HEADER =
++            VIEW_TYPE_KAERU_CATEGORY_HEADER;
++    public static final int VIEW_TYPE_MASK_KAERU_TAB_BAR =
++            VIEW_TYPE_KAERU_TAB_BAR;
+ 
+     protected final SearchAdapterProvider<?> mAdapterProvider;
+ 
+@@ -110,10 +125,46 @@ public abstract class BaseAllAppsAdapter
+         public AppInfo itemInfo = null;
+         // Private App Decorator
+         public SectionDecorationInfo decorationInfo = null;
++        // Ryū KaeruOS category section header metadata
++        public String categoryTitle = null;
++        public int categoryCount = 0;
++        public boolean categoryCollapsed = false;
++        // Ryū KaeruOS horizontal Nova tab bar metadata
++        public String activeTab = null;
++        public boolean categorizedMode = true;
++        public String tabCountsSignature = null;
++        public java.util.List<String[]> visibleTabs = null;
++
+         public AdapterItem(int viewType) {
+             this.viewType = viewType;
+         }
+ 
++        /**
++         * Factory method for the Ryū KaeruOS Nova-style horizontal category tab strip.
++         */
++        public static AdapterItem asKaeruTabBar(
++                String activeTab, boolean categorizedMode,
++                java.util.List<String[]> visibleTabs, String signature) {
++            AdapterItem item = new AdapterItem(VIEW_TYPE_KAERU_TAB_BAR);
++            item.activeTab = activeTab;
++            item.categorizedMode = categorizedMode;
++            item.visibleTabs = visibleTabs;
++            item.tabCountsSignature = signature;
++            return item;
++        }
++
++        /**
++         * Factory method for a Ryū KaeruOS App Drawer category section header.
++         */
++        public static AdapterItem asKaeruCategoryHeader(
++                String title, int count, boolean collapsed) {
++            AdapterItem item = new AdapterItem(VIEW_TYPE_KAERU_CATEGORY_HEADER);
++            item.categoryTitle = title;
++            item.categoryCount = count;
++            item.categoryCollapsed = collapsed;
++            return item;
++        }
++
+         /**
+          * Factory method for AppIcon AdapterItem
+          */
+@@ -152,6 +203,12 @@ public abstract class BaseAllAppsAdapter
+                         && java.util.Objects.equals(itemInfo.getTargetComponent(),
+                                 other.itemInfo.getTargetComponent());
+             }
++            if (viewType == VIEW_TYPE_KAERU_CATEGORY_HEADER) {
++                return java.util.Objects.equals(categoryTitle, other.categoryTitle);
++            }
++            if (viewType == VIEW_TYPE_KAERU_TAB_BAR) {
++                return true;
++            }
+             return true;
+         }
+ 
+@@ -160,6 +217,16 @@ public abstract class BaseAllAppsAdapter
+          * as well. Returning true will prevent redrawing of thee item.
+          */
+         public boolean isContentSame(AdapterItem other) {
++            if (viewType == VIEW_TYPE_KAERU_CATEGORY_HEADER) {
++                return java.util.Objects.equals(categoryTitle, other.categoryTitle)
++                        && categoryCount == other.categoryCount
++                        && categoryCollapsed == other.categoryCollapsed;
++            }
++            if (viewType == VIEW_TYPE_KAERU_TAB_BAR) {
++                return java.util.Objects.equals(activeTab, other.activeTab)
++                        && categorizedMode == other.categorizedMode
++                        && java.util.Objects.equals(tabCountsSignature, other.tabCountsSignature);
++            }
+             return itemInfo == null && other.itemInfo == null;
+         }
+ 
+@@ -221,6 +288,16 @@ public abstract class BaseAllAppsAdapter
+         return isViewType(viewType, VIEW_TYPE_MASK_PRIVATE_SPACE_SYS_APPS_DIVIDER);
+     }
+ 
++    /** Checks if the passed viewType represents a Ryū KaeruOS category header. */
++    public static boolean isKaeruCategoryHeaderView(int viewType) {
++        return isViewType(viewType, VIEW_TYPE_MASK_KAERU_CATEGORY_HEADER);
++    }
++
++    /** Checks if the passed viewType represents the Ryū KaeruOS Nova tab bar. */
++    public static boolean isKaeruTabBarView(int viewType) {
++        return isViewType(viewType, VIEW_TYPE_MASK_KAERU_TAB_BAR);
++    }
++
+     public void setIconFocusListener(OnFocusChangeListener focusListener) {
+         mIconFocusListener = focusListener;
+     }
+@@ -261,6 +338,10 @@ public abstract class BaseAllAppsAdapter
+                         R.layout.private_space_header, parent, false));
+             case VIEW_TYPE_BOTTOM_VIEW_TO_SCROLL_TO:
+                 return new ViewHolder(new View(mActivityContext.asContext()));
++            case VIEW_TYPE_KAERU_CATEGORY_HEADER:
++                return new ViewHolder(createKaeruCategoryHeaderView(parent));
++            case VIEW_TYPE_KAERU_TAB_BAR:
++                return new ViewHolder(createKaeruTabBarView(parent));
+             default:
+                 if (mAdapterProvider.isViewSupported(viewType)) {
+                     return mAdapterProvider.onCreateViewHolder(mLayoutInflater, parent, viewType);
+@@ -350,6 +431,22 @@ public abstract class BaseAllAppsAdapter
+             case VIEW_TYPE_WORK_EDU_CARD:
+                 ((WorkEduCard) holder.itemView).setPosition(position);
+                 break;
++            case VIEW_TYPE_KAERU_CATEGORY_HEADER: {
++                AdapterItem item = mApps.getAdapterItems().get(position);
++                LinearLayout root = (LinearLayout) holder.itemView;
++                LinearLayout row = (LinearLayout) root.getChildAt(0);
++                TextView titleView = (TextView) row.getChildAt(0);
++                TextView metaView = (TextView) row.getChildAt(1);
++                titleView.setText(item.categoryTitle);
++                metaView.setText(item.categoryCount + (item.categoryCollapsed ? "  ▸" : "  ▾"));
++                root.setOnClickListener(v -> mApps.toggleCategoryCollapsed(item.categoryTitle));
++                break;
++            }
++            case VIEW_TYPE_KAERU_TAB_BAR: {
++                AdapterItem item = mApps.getAdapterItems().get(position);
++                bindKaeruTabBarView((HorizontalScrollView) holder.itemView, item);
++                break;
++            }
+             default:
+                 if (mAdapterProvider.isViewSupported(holder.getItemViewType())) {
+                     mAdapterProvider.onBindView(holder, position);
+@@ -397,6 +494,155 @@ public abstract class BaseAllAppsAdapter
+         return item.viewType;
+     }
+ 
++    private View createKaeruCategoryHeaderView(ViewGroup parent) {
++        android.content.Context ctx = parent.getContext();
++        float density = ctx.getResources().getDisplayMetrics().density;
++        int hPad = Math.round(18 * density);
++        int topPad = Math.round(14 * density);
++        int botPad = Math.round(6 * density);
++
++        LinearLayout root = new LinearLayout(ctx);
++        root.setOrientation(LinearLayout.VERTICAL);
++        root.setLayoutParams(new RecyclerView.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
++        root.setPadding(hPad, topPad, hPad, botPad);
++        root.setClickable(true);
++        root.setFocusable(true);
++
++        LinearLayout row = new LinearLayout(ctx);
++        row.setOrientation(LinearLayout.HORIZONTAL);
++        row.setGravity(Gravity.CENTER_VERTICAL);
++        row.setLayoutParams(new LinearLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
++
++        TextView title = new TextView(ctx);
++        title.setLayoutParams(new LinearLayout.LayoutParams(
++                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
++        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
++        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
++        title.setLetterSpacing(0.10f);
++        title.setTextColor(Color.parseColor("#3DDC84"));
++
++        TextView meta = new TextView(ctx);
++        meta.setLayoutParams(new LinearLayout.LayoutParams(
++                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
++        meta.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
++        meta.setTypeface(Typeface.MONOSPACE);
++        meta.setTextColor(Color.parseColor("#8C9BAE"));
++
++        row.addView(title);
++        row.addView(meta);
++        root.addView(row);
++
++        View divider = new View(ctx);
++        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Math.round(1 * density)));
++        dlp.topMargin = Math.round(5 * density);
++        divider.setLayoutParams(dlp);
++        divider.setBackgroundColor(Color.parseColor("#333DDC84"));
++        root.addView(divider);
++        return root;
++    }
++
++    private View createKaeruTabBarView(ViewGroup parent) {
++        android.content.Context ctx = parent.getContext();
++        float density = ctx.getResources().getDisplayMetrics().density;
++        HorizontalScrollView hsv = new HorizontalScrollView(ctx);
++        hsv.setLayoutParams(new RecyclerView.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
++        hsv.setHorizontalScrollBarEnabled(false);
++        hsv.setClipToPadding(false);
++        int hPad = Math.round(14 * density);
++        int vPad = Math.round(8 * density);
++        hsv.setPadding(hPad, vPad, hPad, Math.round(4 * density));
++
++        LinearLayout strip = new LinearLayout(ctx);
++        strip.setOrientation(LinearLayout.HORIZONTAL);
++        strip.setGravity(Gravity.CENTER_VERTICAL);
++        strip.setLayoutParams(new ViewGroup.LayoutParams(
++                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
++        hsv.addView(strip);
++        return hsv;
++    }
++
++    private void bindKaeruTabBarView(HorizontalScrollView hsv, AdapterItem item) {
++        android.content.Context ctx = hsv.getContext();
++        float density = ctx.getResources().getDisplayMetrics().density;
++        LinearLayout strip = (LinearLayout) hsv.getChildAt(0);
++        strip.removeAllViews();
++
++        boolean categorized = item.categorizedMode;
++        String activeTab = item.activeTab != null ? item.activeTab : KaeruDrawerPrefs.TAB_ALL;
++
++        // 1. ALL tab
++        boolean allSelected = categorized && KaeruDrawerPrefs.TAB_ALL.equals(activeTab);
++        strip.addView(buildKaeruTabPill(ctx, density, "ALL", allSelected, false,
++                v -> mApps.selectKaeruTab(KaeruDrawerPrefs.TAB_ALL)));
++
++        // 2. Category tabs
++        if (item.visibleTabs != null) {
++            for (String[] tabDef : item.visibleTabs) {
++                String fullKey = tabDef[0];
++                String shortLabel = tabDef[1];
++                boolean selected = categorized && fullKey.equals(activeTab);
++                strip.addView(buildKaeruTabPill(ctx, density, shortLabel, selected, false,
++                        v -> mApps.selectKaeruTab(selected ? KaeruDrawerPrefs.TAB_ALL : fullKey)));
++            }
++        }
++
++        // 3. Mode toggle pill (GRP / A-Z)
++        String modeLabel = categorized ? "A–Z" : "GRP";
++        boolean azActive = !categorized;
++        strip.addView(buildKaeruTabPill(ctx, density, modeLabel, azActive, true,
++                v -> mApps.toggleKaeruCategorizedMode()));
++    }
++
++    private TextView buildKaeruTabPill(android.content.Context ctx, float density,
++            String label, boolean active, boolean isModeToggle, OnClickListener listener) {
++        TextView pill = new TextView(ctx);
++        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
++                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
++        lp.setMarginEnd(Math.round(7 * density));
++        pill.setLayoutParams(lp);
++        pill.setText(label);
++        pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
++        pill.setTypeface(Typeface.create("sans-serif-medium",
++                active ? Typeface.BOLD : Typeface.NORMAL));
++        pill.setLetterSpacing(0.06f);
++        pill.setSingleLine(true);
++        int hPad = Math.round(12 * density);
++        int vPad = Math.round(6 * density);
++        pill.setPadding(hPad, vPad, hPad, vPad);
++
++        GradientDrawable bg = new GradientDrawable();
++        bg.setCornerRadius(16 * density);
++        int strokePx = Math.max(1, Math.round(1 * density));
++        if (active && isModeToggle) {
++            // Active A-Z mode: crimson highlight
++            bg.setColor(Color.parseColor("#33FF4D4D"));
++            bg.setStroke(strokePx, Color.parseColor("#FF5E5E"));
++            pill.setTextColor(Color.parseColor("#FF7A7A"));
++        } else if (active) {
++            // Active category tab: Kaeru emerald highlight
++            bg.setColor(Color.parseColor("#2E3DDC84"));
++            bg.setStroke(strokePx, Color.parseColor("#3DDC84"));
++            pill.setTextColor(Color.parseColor("#3DDC84"));
++        } else if (isModeToggle) {
++            bg.setColor(Color.parseColor("#CC161E2B"));
++            bg.setStroke(strokePx, Color.parseColor("#448C9BAE"));
++            pill.setTextColor(Color.parseColor("#CBD5E1"));
++        } else {
++            bg.setColor(Color.parseColor("#CC0F151E"));
++            bg.setStroke(strokePx, Color.parseColor("#24FFFFFF"));
++            pill.setTextColor(Color.parseColor("#A7B5C6"));
++        }
++        pill.setBackground(bg);
++        pill.setClickable(true);
++        pill.setFocusable(true);
++        pill.setOnClickListener(listener);
++        return pill;
++    }
++
+     protected static boolean isViewType(int viewType, int viewTypeMask) {
+         return (viewType & viewTypeMask) != 0;
+     }
+diff --git a/packages/apps/Launcher3/src/com/android/launcher3/allapps/KaeruDrawerPrefs.java b/packages/apps/Launcher3/src/com/android/launcher3/allapps/KaeruDrawerPrefs.java
+new file mode 100644
+index 0000000000..7d4cf50eea
+--- /dev/null
++++ b/packages/apps/Launcher3/src/com/android/launcher3/allapps/KaeruDrawerPrefs.java
+@@ -0,0 +1,332 @@
++/*
++ * Copyright (C) 2026 Ryū KaeruOS
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++package com.android.launcher3.allapps;
++
++import android.app.AlertDialog;
++import android.content.Context;
++import android.content.SharedPreferences;
++import android.os.Handler;
++import android.os.Looper;
++import android.widget.Toast;
++
++import androidx.annotation.NonNull;
++import androidx.annotation.Nullable;
++
++import com.android.launcher3.LauncherFiles;
++import com.android.launcher3.R;
++
++import org.json.JSONException;
++import org.json.JSONObject;
++
++import java.lang.ref.WeakReference;
++import java.util.Collections;
++import java.util.HashMap;
++import java.util.HashSet;
++import java.util.Iterator;
++import java.util.Map;
++import java.util.Set;
++import java.util.concurrent.CopyOnWriteArrayList;
++
++/**
++ * Ryū KaeruOS Nova-inspired App Drawer category definitions, custom overrides,
++ * horizontal tab state, and change listener registry.
++ */
++public final class KaeruDrawerPrefs {
++
++    public static final String PREF_CATEGORIZED_DRAWER = "pref_kaeru_drawer_categories";
++    public static final String PREF_ACTIVE_TAB = "kaeru_active_tab";
++    public static final String PREF_COLLAPSED_CATEGORIES = "kaeru_collapsed_categories";
++    public static final String PREF_CUSTOM_CATEGORIES_JSON = "kaeru_custom_categories_json";
++
++    public static final String TAB_ALL = "ALL";
++    public static final String CAT_KAERU = "KAERU SUITE";
++    public static final String CAT_DARK = "DARK & NETWORK";
++    public static final String CAT_RECON = "RF & RECON";
++    public static final String CAT_VAULT = "VAULT & AUDIT";
++    public static final String CAT_COMMS = "COMMS & MEDIA";
++    public static final String CAT_SYSTEM = "STORES & SYSTEM";
++    public static final String CAT_INSTALLED = "INSTALLED APPS";
++
++    /**
++     * Ordered drawer categories: { fullSectionTitle, shortTabLabel, fastScrollBadge }.
++     */
++    public static final String[][] CATEGORIES = new String[][] {
++            {CAT_KAERU, "KAERU", "K"},
++            {CAT_DARK, "DARK", "D"},
++            {CAT_RECON, "RECON", "R"},
++            {CAT_VAULT, "VAULT", "V"},
++            {CAT_COMMS, "COMMS", "C"},
++            {CAT_SYSTEM, "SYS", "S"},
++            {CAT_INSTALLED, "APPS", "A"},
++    };
++
++    private static final Map<String, String> DEFAULT_PKG_CATEGORY = new HashMap<>();
++    static {
++        // Kaeru Suite
++        DEFAULT_PKG_CATEGORY.put("org.froggerpro.chroots", CAT_KAERU);
++        DEFAULT_PKG_CATEGORY.put("org.froggerpro.files", CAT_KAERU);
++        DEFAULT_PKG_CATEGORY.put("org.froggerpro.glyph", CAT_KAERU);
++        DEFAULT_PKG_CATEGORY.put("org.froggerpro.osint", CAT_KAERU);
++        DEFAULT_PKG_CATEGORY.put("org.froggerpro.privacyaudit", CAT_KAERU);
++        DEFAULT_PKG_CATEGORY.put("org.froggerpro.recon", CAT_KAERU);
++        DEFAULT_PKG_CATEGORY.put("com.rifsxd.ksunext", CAT_KAERU);
++        DEFAULT_PKG_CATEGORY.put("com.termux.x11", CAT_KAERU);
++        // Dark & Network
++        DEFAULT_PKG_CATEGORY.put("org.torproject.android", CAT_DARK);
++        DEFAULT_PKG_CATEGORY.put("org.torproject.torbrowser", CAT_DARK);
++        DEFAULT_PKG_CATEGORY.put("ch.protonvpn.android", CAT_DARK);
++        DEFAULT_PKG_CATEGORY.put("org.cromite.cromite", CAT_DARK);
++        DEFAULT_PKG_CATEGORY.put("com.emanuelef.remote_capture", CAT_DARK);
++        DEFAULT_PKG_CATEGORY.put("com.trianguloy.urlchecker", CAT_DARK);
++        // RF & Recon
++        DEFAULT_PKG_CATEGORY.put("com.droid.dolphy", CAT_RECON);
++        DEFAULT_PKG_CATEGORY.put("com.vrem.wifianalyzer", CAT_RECON);
++        DEFAULT_PKG_CATEGORY.put("de.seemoo.at_tracking_detection.release", CAT_RECON);
++        DEFAULT_PKG_CATEGORY.put("com.android.gpstest.osmdroid", CAT_RECON);
++        // Vault & Audit
++        DEFAULT_PKG_CATEGORY.put("com.kunzisoft.keepass.libre", CAT_VAULT);
++        DEFAULT_PKG_CATEGORY.put("com.beemdevelopment.aegis", CAT_VAULT);
++        DEFAULT_PKG_CATEGORY.put("io.github.muntashirakon.AppManager", CAT_VAULT);
++        DEFAULT_PKG_CATEGORY.put("com.froggerpro.privacy", CAT_VAULT);
++        // Comms & Media
++        DEFAULT_PKG_CATEGORY.put("im.molly.app", CAT_COMMS);
++        DEFAULT_PKG_CATEGORY.put("chat.simplex.app", CAT_COMMS);
++        DEFAULT_PKG_CATEGORY.put("org.fossify.messages", CAT_COMMS);
++        DEFAULT_PKG_CATEGORY.put("com.android.dialer", CAT_COMMS);
++        DEFAULT_PKG_CATEGORY.put("com.android.contacts", CAT_COMMS);
++        DEFAULT_PKG_CATEGORY.put("app.grapheneos.camera", CAT_COMMS);
++        DEFAULT_PKG_CATEGORY.put("org.lineageos.aperture", CAT_COMMS);
++        DEFAULT_PKG_CATEGORY.put("org.fossify.gallery", CAT_COMMS);
++        // Stores & System
++        DEFAULT_PKG_CATEGORY.put("org.fdroid.fdroid", CAT_SYSTEM);
++        DEFAULT_PKG_CATEGORY.put("dev.imranr.obtainium", CAT_SYSTEM);
++        DEFAULT_PKG_CATEGORY.put("com.offsec.nethunter.store", CAT_SYSTEM);
++        DEFAULT_PKG_CATEGORY.put("com.android.settings", CAT_SYSTEM);
++        DEFAULT_PKG_CATEGORY.put("com.android.deskclock", CAT_SYSTEM);
++        DEFAULT_PKG_CATEGORY.put("com.android.calculator2", CAT_SYSTEM);
++        DEFAULT_PKG_CATEGORY.put("org.lineageos.etar", CAT_SYSTEM);
++        DEFAULT_PKG_CATEGORY.put("com.android.documentsui", CAT_SYSTEM);
++        DEFAULT_PKG_CATEGORY.put("org.lineageos.audiofx", CAT_SYSTEM);
++    }
++
++    private static final CopyOnWriteArrayList<WeakReference<Runnable>> sListeners =
++            new CopyOnWriteArrayList<>();
++    private static final Handler sMainHandler = new Handler(Looper.getMainLooper());
++
++    private KaeruDrawerPrefs() {}
++
++    public static SharedPreferences getPrefs(@NonNull Context context) {
++        return context.getApplicationContext()
++                .getSharedPreferences(LauncherFiles.SHARED_PREFERENCES_KEY, Context.MODE_PRIVATE);
++    }
++
++    public static void addChangeListener(@NonNull Runnable listener) {
++        for (WeakReference<Runnable> ref : sListeners) {
++            if (ref.get() == listener) return;
++        }
++        sListeners.add(new WeakReference<>(listener));
++    }
++
++    public static void notifyListeners() {
++        Runnable dispatch = () -> {
++            for (WeakReference<Runnable> ref : sListeners) {
++                Runnable r = ref.get();
++                if (r == null) {
++                    sListeners.remove(ref);
++                } else {
++                    r.run();
++                }
++            }
++        };
++        if (Looper.myLooper() == Looper.getMainLooper()) {
++            dispatch.run();
++        } else {
++            sMainHandler.post(dispatch);
++        }
++    }
++
++    public static boolean isCategorizedDrawerEnabled(@NonNull Context context) {
++        return getPrefs(context).getBoolean(PREF_CATEGORIZED_DRAWER, true);
++    }
++
++    public static void setCategorizedDrawerEnabled(@NonNull Context context, boolean enabled) {
++        getPrefs(context).edit().putBoolean(PREF_CATEGORIZED_DRAWER, enabled).apply();
++        notifyListeners();
++    }
++
++    @NonNull
++    public static String getActiveTab(@NonNull Context context) {
++        String tab = getPrefs(context).getString(PREF_ACTIVE_TAB, TAB_ALL);
++        if (TAB_ALL.equals(tab) || isValidCategory(tab)) {
++            return tab;
++        }
++        return TAB_ALL;
++    }
++
++    public static void setActiveTab(@NonNull Context context, @NonNull String tab) {
++        String sanitized = (TAB_ALL.equals(tab) || isValidCategory(tab)) ? tab : TAB_ALL;
++        SharedPreferences.Editor editor = getPrefs(context).edit()
++                .putString(PREF_ACTIVE_TAB, sanitized);
++        if (!TAB_ALL.equals(sanitized)) {
++            editor.putBoolean(PREF_CATEGORIZED_DRAWER, true);
++        }
++        editor.apply();
++        notifyListeners();
++    }
++
++    public static boolean isValidCategory(@Nullable String title) {
++        if (title == null) return false;
++        for (String[] def : CATEGORIES) {
++            if (def[0].equals(title)) return true;
++        }
++        return false;
++    }
++
++    @NonNull
++    public static Set<String> getCollapsedCategories(@NonNull Context context) {
++        Set<String> stored = getPrefs(context)
++                .getStringSet(PREF_COLLAPSED_CATEGORIES, Collections.emptySet());
++        return stored == null ? new HashSet<>() : new HashSet<>(stored);
++    }
++
++    public static void toggleCategoryCollapsed(@NonNull Context context, @Nullable String title) {
++        if (title == null) return;
++        Set<String> set = getCollapsedCategories(context);
++        if (!set.remove(title)) {
++            set.add(title);
++        }
++        getPrefs(context).edit().putStringSet(PREF_COLLAPSED_CATEGORIES, set).apply();
++        notifyListeners();
++    }
++
++    @NonNull
++    public static Map<String, String> getCustomCategoryOverrides(@NonNull Context context) {
++        Map<String, String> result = new HashMap<>();
++        String raw = getPrefs(context).getString(PREF_CUSTOM_CATEGORIES_JSON, "");
++        if (raw == null || raw.isEmpty()) return result;
++        try {
++            JSONObject obj = new JSONObject(raw);
++            Iterator<String> keys = obj.keys();
++            while (keys.hasNext()) {
++                String pkg = keys.next();
++                String cat = obj.optString(pkg, null);
++                if (isValidCategory(cat)) {
++                    result.put(pkg, cat);
++                }
++            }
++        } catch (JSONException ignored) {
++        }
++        return result;
++    }
++
++    public static void setCustomCategoryOverrides(
++            @NonNull Context context, @NonNull Map<String, String> overrides) {
++        JSONObject obj = new JSONObject();
++        for (Map.Entry<String, String> entry : overrides.entrySet()) {
++            if (entry.getKey() != null && isValidCategory(entry.getValue())) {
++                try {
++                    obj.put(entry.getKey(), entry.getValue());
++                } catch (JSONException ignored) {
++                }
++            }
++        }
++        getPrefs(context).edit()
++                .putString(PREF_CUSTOM_CATEGORIES_JSON, obj.toString())
++                .apply();
++        notifyListeners();
++    }
++
++    @NonNull
++    public static String getDefaultCategoryForPackage(@Nullable String pkg) {
++        if (pkg == null) return CAT_INSTALLED;
++        String cat = DEFAULT_PKG_CATEGORY.get(pkg);
++        return cat != null ? cat : CAT_INSTALLED;
++    }
++
++    @NonNull
++    public static String getCategoryForPackage(
++            @NonNull Context context, @Nullable String pkg,
++            @Nullable Map<String, String> cachedOverrides) {
++        if (pkg == null) return CAT_INSTALLED;
++        if (cachedOverrides != null) {
++            String custom = cachedOverrides.get(pkg);
++            if (isValidCategory(custom)) return custom;
++        } else {
++            String custom = getCustomCategoryOverrides(context).get(pkg);
++            if (isValidCategory(custom)) return custom;
++        }
++        return getDefaultCategoryForPackage(pkg);
++    }
++
++    public static void setCustomCategory(
++            @NonNull Context context, @NonNull String pkg, @Nullable String category) {
++        Map<String, String> overrides = getCustomCategoryOverrides(context);
++        if (category == null || category.equals(getDefaultCategoryForPackage(pkg))) {
++            overrides.remove(pkg);
++        } else if (isValidCategory(category)) {
++            overrides.put(pkg, category);
++        }
++        setCustomCategoryOverrides(context, overrides);
++    }
++
++    public static void resetAllCustomCategories(@NonNull Context context) {
++        getPrefs(context).edit()
++                .remove(PREF_CUSTOM_CATEGORIES_JSON)
++                .remove(PREF_COLLAPSED_CATEGORIES)
++                .putString(PREF_ACTIVE_TAB, TAB_ALL)
++                .apply();
++        notifyListeners();
++    }
++
++    /**
++     * Shows a Nova-style dialog allowing the user to assign an app to any drawer category tab.
++     */
++    public static void showCategoryPickerDialog(
++            @NonNull Context context, @NonNull String pkg, @Nullable CharSequence appLabel) {
++        String current = getCategoryForPackage(context, pkg, null);
++        String[] labels = new String[CATEGORIES.length];
++        int checkedIndex = CATEGORIES.length - 1;
++        for (int i = 0; i < CATEGORIES.length; i++) {
++            labels[i] = CATEGORIES[i][0];
++            if (CATEGORIES[i][0].equals(current)) {
++                checkedIndex = i;
++            }
++        }
++        String title = (appLabel != null && appLabel.length() > 0)
++                ? context.getString(R.string.kaeru_category_dialog_title, appLabel)
++                : context.getString(R.string.kaeru_category_shortcut_label);
++
++        new AlertDialog.Builder(context, android.R.style.Theme_DeviceDefault_Dialog_Alert)
++                .setTitle(title)
++                .setSingleChoiceItems(labels, checkedIndex, (dialog, which) -> {
++                    String chosen = CATEGORIES[which][0];
++                    setCustomCategory(context, pkg, chosen);
++                    Toast.makeText(context,
++                            context.getString(R.string.kaeru_category_moved_toast, chosen),
++                            Toast.LENGTH_SHORT).show();
++                    dialog.dismiss();
++                })
++                .setNeutralButton(R.string.kaeru_category_reset_default, (dialog, which) -> {
++                    setCustomCategory(context, pkg, null);
++                    String def = getDefaultCategoryForPackage(pkg);
++                    Toast.makeText(context,
++                            context.getString(R.string.kaeru_category_moved_toast, def),
++                            Toast.LENGTH_SHORT).show();
++                })
++                .setNegativeButton(android.R.string.cancel, null)
++                .show();
++    }
++}
+diff --git a/packages/apps/Launcher3/src/com/android/launcher3/popup/SystemShortcut.java b/packages/apps/Launcher3/src/com/android/launcher3/popup/SystemShortcut.java
+index 2bfa140d89..01cd38ae6c 100644
+--- a/packages/apps/Launcher3/src/com/android/launcher3/popup/SystemShortcut.java
++++ b/packages/apps/Launcher3/src/com/android/launcher3/popup/SystemShortcut.java
+@@ -196,6 +196,34 @@ public abstract class SystemShortcut<T extends ActivityContext> extends ItemInfo
+ 
+     public static final Factory<ActivityContext> APP_INFO = AppInfo::new;
+ 
++    public static final Factory<ActivityContext> KAERU_CATEGORY =
++            (context, itemInfo, originalView) -> {
++                if (itemInfo == null
++                        || (itemInfo.container != CONTAINER_ALL_APPS
++                                && itemInfo.container != CONTAINER_ALL_APPS_PREDICTION)
++                        || itemInfo.getTargetPackage() == null) {
++                    return null;
++                }
++                return new KaeruCategory<>(context, itemInfo, originalView);
++            };
++
++    public static class KaeruCategory<T extends ActivityContext> extends SystemShortcut<T> {
++        public KaeruCategory(T target, ItemInfo itemInfo, @NonNull View originalView) {
++            super(R.drawable.ic_create_new_folder, R.string.kaeru_category_shortcut_label,
++                    target, itemInfo, originalView, false);
++        }
++
++        @Override
++        public void onClick(View view) {
++            AbstractFloatingView.closeAllOpenViews(mTarget);
++            String pkg = mItemInfo.getTargetPackage();
++            if (pkg != null) {
++                com.android.launcher3.allapps.KaeruDrawerPrefs.showCategoryPickerDialog(
++                        mTarget.asContext(), pkg, mItemInfo.title);
++            }
++        }
++    }
++
+     public static class AppInfo<T extends ActivityContext> extends SystemShortcut<T> {
+ 
+         @Nullable
+diff --git a/packages/apps/Launcher3/src/com/android/launcher3/settings/KaeruLauncherBackup.java b/packages/apps/Launcher3/src/com/android/launcher3/settings/KaeruLauncherBackup.java
+new file mode 100644
+index 0000000000..b97666c836
+--- /dev/null
++++ b/packages/apps/Launcher3/src/com/android/launcher3/settings/KaeruLauncherBackup.java
+@@ -0,0 +1,221 @@
++/*
++ * Copyright (C) 2026 Ryū KaeruOS
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++package com.android.launcher3.settings;
++
++import android.content.Context;
++import android.content.SharedPreferences;
++import android.database.Cursor;
++import android.database.sqlite.SQLiteDatabase;
++import android.net.Uri;
++import android.text.TextUtils;
++
++import androidx.annotation.NonNull;
++
++import com.android.launcher3.LauncherPrefs;
++import com.android.launcher3.allapps.KaeruDrawerPrefs;
++
++import org.json.JSONArray;
++import org.json.JSONObject;
++
++import java.io.BufferedReader;
++import java.io.File;
++import java.io.InputStream;
++import java.io.InputStreamReader;
++import java.io.OutputStream;
++import java.nio.charset.StandardCharsets;
++import java.util.HashMap;
++import java.util.HashSet;
++import java.util.Iterator;
++import java.util.Map;
++import java.util.Set;
++
++/**
++ * Nova-style JSON export & import for Ryū KaeruOS Launcher settings,
++ * custom drawer category assignments, and homescreen layout snapshots.
++ */
++public final class KaeruLauncherBackup {
++
++    private static final String[] BOOLEAN_PREF_KEYS = new String[] {
++            KaeruDrawerPrefs.PREF_CATEGORIZED_DRAWER,
++            "pref_workspace_lock",
++            "pref_sleep_gesture",
++            "pref_add_icon_to_home",
++            "pref_drawer_open_keyboard",
++            "pref_allapps_themed_icons",
++            "pref_desktop_show_labels",
++            "pref_drawer_show_labels",
++    };
++
++    private KaeruLauncherBackup() {}
++
++    @NonNull
++    public static String exportToUri(@NonNull Context context, @NonNull Uri uri) throws Exception {
++        SharedPreferences prefs = KaeruDrawerPrefs.getPrefs(context);
++        JSONObject root = new JSONObject();
++        root.put("version", 1);
++        root.put("rom", "Ryū KaeruOS");
++        root.put("timestamp", System.currentTimeMillis());
++
++        JSONObject prefsJson = new JSONObject();
++        int prefCount = 0;
++        for (String key : BOOLEAN_PREF_KEYS) {
++            if (prefs.contains(key)) {
++                prefsJson.put(key, prefs.getBoolean(key, false));
++                prefCount++;
++            }
++        }
++        prefsJson.put(KaeruDrawerPrefs.PREF_ACTIVE_TAB, KaeruDrawerPrefs.getActiveTab(context));
++        prefCount++;
++
++        JSONArray collapsedArr = new JSONArray();
++        for (String c : KaeruDrawerPrefs.getCollapsedCategories(context)) {
++            collapsedArr.put(c);
++        }
++        prefsJson.put(KaeruDrawerPrefs.PREF_COLLAPSED_CATEGORIES, collapsedArr);
++        root.put("preferences", prefsJson);
++
++        Map<String, String> overrides = KaeruDrawerPrefs.getCustomCategoryOverrides(context);
++        JSONObject customCatJson = new JSONObject();
++        for (Map.Entry<String, String> e : overrides.entrySet()) {
++            customCatJson.put(e.getKey(), e.getValue());
++        }
++        root.put("custom_categories", customCatJson);
++
++        JSONArray workspaceArr = readWorkspaceSnapshot(context);
++        root.put("workspace_snapshot", workspaceArr);
++
++        try (OutputStream os = context.getContentResolver().openOutputStream(uri)) {
++            if (os == null) {
++                throw new IllegalStateException("Could not open output stream");
++            }
++            os.write(root.toString(2).getBytes(StandardCharsets.UTF_8));
++            os.flush();
++        }
++        return "Exported " + prefCount + " settings, " + overrides.size()
++                + " custom categories, " + workspaceArr.length() + " workspace items";
++    }
++
++    @NonNull
++    public static String importFromUri(@NonNull Context context, @NonNull Uri uri)
++            throws Exception {
++        StringBuilder sb = new StringBuilder();
++        try (InputStream is = context.getContentResolver().openInputStream(uri)) {
++            if (is == null) {
++                throw new IllegalStateException("Could not open input stream");
++            }
++            try (BufferedReader reader = new BufferedReader(
++                    new InputStreamReader(is, StandardCharsets.UTF_8))) {
++                String line;
++                while ((line = reader.readLine()) != null) {
++                    sb.append(line).append('\n');
++                }
++            }
++        }
++
++        JSONObject root = new JSONObject(sb.toString());
++        SharedPreferences prefs = KaeruDrawerPrefs.getPrefs(context);
++        SharedPreferences.Editor editor = prefs.edit();
++
++        int restoredPrefs = 0;
++        JSONObject prefsJson = root.optJSONObject("preferences");
++        if (prefsJson != null) {
++            for (String key : BOOLEAN_PREF_KEYS) {
++                if (prefsJson.has(key)) {
++                    editor.putBoolean(key, prefsJson.optBoolean(key, false));
++                    restoredPrefs++;
++                }
++            }
++            String activeTab = prefsJson.optString(
++                    KaeruDrawerPrefs.PREF_ACTIVE_TAB, KaeruDrawerPrefs.TAB_ALL);
++            if (KaeruDrawerPrefs.TAB_ALL.equals(activeTab)
++                    || KaeruDrawerPrefs.isValidCategory(activeTab)) {
++                editor.putString(KaeruDrawerPrefs.PREF_ACTIVE_TAB, activeTab);
++            }
++            JSONArray collapsedArr = prefsJson.optJSONArray(
++                    KaeruDrawerPrefs.PREF_COLLAPSED_CATEGORIES);
++            if (collapsedArr != null) {
++                Set<String> collapsed = new HashSet<>();
++                for (int i = 0; i < collapsedArr.length(); i++) {
++                    String cat = collapsedArr.optString(i, null);
++                    if (KaeruDrawerPrefs.isValidCategory(cat)) {
++                        collapsed.add(cat);
++                    }
++                }
++                editor.putStringSet(KaeruDrawerPrefs.PREF_COLLAPSED_CATEGORIES, collapsed);
++            }
++        }
++        editor.apply();
++
++        int restoredCats = 0;
++        JSONObject customCatJson = root.optJSONObject("custom_categories");
++        if (customCatJson != null) {
++            Map<String, String> overrides = new HashMap<>();
++            Iterator<String> keys = customCatJson.keys();
++            while (keys.hasNext()) {
++                String pkg = keys.next();
++                String cat = customCatJson.optString(pkg, null);
++                if (KaeruDrawerPrefs.isValidCategory(cat)) {
++                    overrides.put(pkg, cat);
++                    restoredCats++;
++                }
++            }
++            KaeruDrawerPrefs.setCustomCategoryOverrides(context, overrides);
++        } else {
++            KaeruDrawerPrefs.notifyListeners();
++        }
++
++        return "Restored " + restoredPrefs + " settings and " + restoredCats
++                + " custom categories";
++    }
++
++    @NonNull
++    private static JSONArray readWorkspaceSnapshot(@NonNull Context context) {
++        JSONArray arr = new JSONArray();
++        try {
++            String dbName = LauncherPrefs.get(context).get(LauncherPrefs.DB_FILE);
++            if (TextUtils.isEmpty(dbName)) {
++                dbName = "launcher.db";
++            }
++            File dbFile = context.getDatabasePath(dbName);
++            if (dbFile == null || !dbFile.exists()) {
++                return arr;
++            }
++            try (SQLiteDatabase db = SQLiteDatabase.openDatabase(
++                    dbFile.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY);
++                 Cursor c = db.rawQuery(
++                         "SELECT _id, title, intent, container, screen, cellX, cellY, "
++                                 + "spanX, spanY, itemType FROM favorites ORDER BY container, screen, cellY, cellX",
++                         null)) {
++                while (c.moveToNext()) {
++                    JSONObject item = new JSONObject();
++                    item.put("id", c.getLong(0));
++                    if (!c.isNull(1)) item.put("title", c.getString(1));
++                    if (!c.isNull(2)) item.put("intent", c.getString(2));
++                    item.put("container", c.getInt(3));
++                    item.put("screen", c.getInt(4));
++                    item.put("cellX", c.getInt(5));
++                    item.put("cellY", c.getInt(6));
++                    item.put("spanX", c.getInt(7));
++                    item.put("spanY", c.getInt(8));
++                    item.put("itemType", c.getInt(9));
++                    arr.put(item);
++                }
++            }
++        } catch (Exception ignored) {
++        }
++        return arr;
++    }
++}
+diff --git a/packages/apps/Launcher3/src/com/android/launcher3/settings/SettingsActivity.java b/packages/apps/Launcher3/src/com/android/launcher3/settings/SettingsActivity.java
+index fdcdfda2de..a6ee082f37 100644
+--- a/packages/apps/Launcher3/src/com/android/launcher3/settings/SettingsActivity.java
++++ b/packages/apps/Launcher3/src/com/android/launcher3/settings/SettingsActivity.java
+@@ -37,7 +37,10 @@ import android.provider.Settings;
+ import android.text.TextUtils;
+ import android.view.MenuItem;
+ import android.view.View;
++import android.widget.Toast;
+ 
++import androidx.activity.result.ActivityResultLauncher;
++import androidx.activity.result.contract.ActivityResultContracts;
+ import androidx.annotation.Nullable;
+ import androidx.annotation.VisibleForTesting;
+ import androidx.core.graphics.Insets;
+@@ -102,6 +105,11 @@ public class SettingsActivity extends FragmentActivity
+     private static final String KEY_SUGGESTIONS = "pref_suggestions";
+     private static final String SUGGESTIONS_PACKAGE = "com.google.android.as";
+ 
++    private static final String KEY_KAERU_DRAWER_CATEGORIES = "pref_kaeru_drawer_categories";
++    private static final String KEY_KAERU_BACKUP_LAYOUT = "pref_kaeru_backup_layout";
++    private static final String KEY_KAERU_RESTORE_LAYOUT = "pref_kaeru_restore_layout";
++    private static final String KEY_KAERU_RESET_CATEGORIES = "pref_kaeru_reset_categories";
++
+     @Override
+     protected void onCreate(Bundle savedInstanceState) {
+         super.onCreate(savedInstanceState);
+@@ -213,6 +221,38 @@ public class SettingsActivity extends FragmentActivity
+ 
+         private boolean mPreferenceHighlighted = false;
+ 
++        private final ActivityResultLauncher<String> mExportBackupLauncher =
++                registerForActivityResult(
++                        new ActivityResultContracts.CreateDocument("application/json"),
++                        uri -> {
++                            if (uri == null || getContext() == null) return;
++                            try {
++                                String summary = KaeruLauncherBackup.exportToUri(getContext(), uri);
++                                Toast.makeText(getContext(), summary, Toast.LENGTH_LONG).show();
++                            } catch (Exception e) {
++                                Toast.makeText(getContext(),
++                                        "Export failed: " + e.getMessage(),
++                                        Toast.LENGTH_LONG).show();
++                            }
++                        });
++
++        private final ActivityResultLauncher<String[]> mImportBackupLauncher =
++                registerForActivityResult(
++                        new ActivityResultContracts.OpenDocument(),
++                        uri -> {
++                            if (uri == null || getContext() == null) return;
++                            try {
++                                String summary = KaeruLauncherBackup.importFromUri(
++                                        getContext(), uri);
++                                Toast.makeText(getContext(), summary, Toast.LENGTH_LONG).show();
++                                tryRecreateActivity();
++                            } catch (Exception e) {
++                                Toast.makeText(getContext(),
++                                        "Import failed: " + e.getMessage(),
++                                        Toast.LENGTH_LONG).show();
++                            }
++                        });
++
+         @Override
+         public void onCreate(@Nullable Bundle savedInstanceState) {
+             if (BuildConfig.IS_DEBUG_DEVICE) {
+@@ -385,6 +425,35 @@ public class SettingsActivity extends FragmentActivity
+                 case SHOW_HOTSEAT_QSB_KEY:
+                     return launcherApps != null &&
+                             launcherApps.isPackageEnabled(SEARCH_PACKAGE, myUserHandle());
++                case KEY_KAERU_DRAWER_CATEGORIES:
++                    preference.setOnPreferenceChangeListener((pref, newValue) -> {
++                        MAIN_EXECUTOR.post(
++                                com.android.launcher3.allapps.KaeruDrawerPrefs::notifyListeners);
++                        return true;
++                    });
++                    return true;
++                case KEY_KAERU_BACKUP_LAYOUT:
++                    preference.setOnPreferenceClickListener(p -> {
++                        mExportBackupLauncher.launch("kaeru-launcher-backup.json");
++                        return true;
++                    });
++                    return true;
++                case KEY_KAERU_RESTORE_LAYOUT:
++                    preference.setOnPreferenceClickListener(p -> {
++                        mImportBackupLauncher.launch(
++                                new String[] {"application/json", "text/plain", "*/*"});
++                        return true;
++                    });
++                    return true;
++                case KEY_KAERU_RESET_CATEGORIES:
++                    preference.setOnPreferenceClickListener(p -> {
++                        com.android.launcher3.allapps.KaeruDrawerPrefs
++                                .resetAllCustomCategories(getContext());
++                        Toast.makeText(getContext(),
++                                R.string.kaeru_reset_categories_done, Toast.LENGTH_SHORT).show();
++                        return true;
++                    });
++                    return true;
+             }
+             return true;
+         }
+diff --git a/packages/apps/Launcher3/src/com/android/launcher3/util/DefaultsValueProvider.kt b/packages/apps/Launcher3/src/com/android/launcher3/util/DefaultsValueProvider.kt
+index 63555c31f5..d2546e4d05 100644
+--- a/packages/apps/Launcher3/src/com/android/launcher3/util/DefaultsValueProvider.kt
++++ b/packages/apps/Launcher3/src/com/android/launcher3/util/DefaultsValueProvider.kt
+@@ -45,5 +45,5 @@ interface DefaultsValueProvider {
+ class BaseDefaultsValueProvider @Inject constructor() : DefaultsValueProvider {
+     override val enableTwoLineToggle: Boolean = false
+ 
+-    override val addIconToHome: Boolean = true
++    override val addIconToHome: Boolean = false
+ }

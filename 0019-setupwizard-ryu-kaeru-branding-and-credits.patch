@@ -1,0 +1,2718 @@
+diff --git a/packages/apps/SetupWizard/app/src/main/AndroidManifest.xml b/packages/apps/SetupWizard/app/src/main/AndroidManifest.xml
+index 79f47ed..967438a 100644
+--- a/packages/apps/SetupWizard/app/src/main/AndroidManifest.xml
++++ b/packages/apps/SetupWizard/app/src/main/AndroidManifest.xml
+@@ -33,6 +33,7 @@
+     <uses-permission android:name="lineageos.permission.FINISH_SETUP" />
+     <uses-permission android:name="lineageos.permission.WRITE_SETTINGS" />
+     <uses-permission android:name="lineageos.permission.WRITE_SECURE_SETTINGS" />
++    <uses-permission android:name="org.froggerpro.glyph.permission.SEND_CUE" />
+ 
+     <permission
+         android:name="lineageos.permission.FINISH_SETUP"
+@@ -302,6 +303,45 @@
+             </intent-filter>
+         </activity>
+ 
++        <activity
++            android:name=".KaeruPostureActivity"
++            android:label="@string/activity_label_empty"
++            android:configChanges="mcc|mnc"
++            android:immersive="true"
++            android:exported="true"
++            android:windowSoftInputMode="stateAlwaysHidden">
++            <intent-filter>
++                <action android:name="org.lineageos.setupwizard.KAERU_POSTURE" />
++                <category android:name="android.intent.category.DEFAULT" />
++            </intent-filter>
++        </activity>
++
++        <activity
++            android:name=".KaeruDefenseActivity"
++            android:label="@string/activity_label_empty"
++            android:configChanges="mcc|mnc"
++            android:immersive="true"
++            android:exported="true"
++            android:windowSoftInputMode="stateAlwaysHidden">
++            <intent-filter>
++                <action android:name="org.lineageos.setupwizard.KAERU_DEFENSE" />
++                <category android:name="android.intent.category.DEFAULT" />
++            </intent-filter>
++        </activity>
++
++        <activity
++            android:name=".KaeruCreditsActivity"
++            android:label="@string/activity_label_empty"
++            android:configChanges="mcc|mnc"
++            android:immersive="true"
++            android:exported="true"
++            android:windowSoftInputMode="stateAlwaysHidden">
++            <intent-filter>
++                <action android:name="org.lineageos.setupwizard.KAERU_CREDITS" />
++                <category android:name="android.intent.category.DEFAULT" />
++            </intent-filter>
++        </activity>
++
+         <activity
+             android:name=".FinishActivity"
+             android:label="@string/activity_label_empty"
+diff --git a/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/KaeruCreditsActivity.kt b/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/KaeruCreditsActivity.kt
+new file mode 100644
+index 0000000..ff4e0cd
+--- /dev/null
++++ b/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/KaeruCreditsActivity.kt
+@@ -0,0 +1,23 @@
++/*
++ * SPDX-FileCopyrightText: Ryū KaeruOS Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package org.lineageos.setupwizard
++
++import android.os.Bundle
++import org.lineageos.setupwizard.base.BaseSetupWizardActivity
++
++class KaeruCreditsActivity : BaseSetupWizardActivity() {
++
++    override fun onCreate(savedInstanceState: Bundle?) {
++        super.onCreate(savedInstanceState)
++        setDescriptionText(getString(R.string.kaeru_credits_subtitle))
++    }
++
++    override val layoutResId = R.layout.kaeru_credits_activity
++
++    override val titleResId = R.string.kaeru_credits_title
++
++    override val iconResId = R.drawable.kaeru_emblem
++}
+diff --git a/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/KaeruDefenseActivity.kt b/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/KaeruDefenseActivity.kt
+new file mode 100644
+index 0000000..bdf88c1
+--- /dev/null
++++ b/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/KaeruDefenseActivity.kt
+@@ -0,0 +1,153 @@
++/*
++ * SPDX-FileCopyrightText: Ryū KaeruOS Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package org.lineageos.setupwizard
++
++import android.content.ComponentName
++import android.content.Intent
++import android.os.Bundle
++import android.view.View
++import com.google.android.material.button.MaterialButton
++import com.google.android.material.button.MaterialButtonToggleGroup
++import com.google.android.material.materialswitch.MaterialSwitch
++import org.lineageos.setupwizard.base.BaseSetupWizardActivity
++
++class KaeruDefenseActivity : BaseSetupWizardActivity() {
++
++    private lateinit var usbLockdownSwitch: MaterialSwitch
++    private lateinit var bfuGroup: MaterialButtonToggleGroup
++    private lateinit var powerLockdownSwitch: MaterialSwitch
++    private lateinit var bgScanSwitch: MaterialSwitch
++    private lateinit var glyphCuesSwitch: MaterialSwitch
++    private lateinit var glyphTestButton: MaterialButton
++
++    override fun onCreate(savedInstanceState: Bundle?) {
++        super.onCreate(savedInstanceState)
++        setDescriptionText(getString(R.string.kaeru_defense_subtitle))
++
++        val bundle = SetupWizardApp.settingsBundle
++
++        usbLockdownSwitch = findViewById(R.id.usb_lockdown_switch)
++        bfuGroup = findViewById(R.id.bfu_timeout_group)
++        powerLockdownSwitch = findViewById(R.id.power_lockdown_switch)
++        bgScanSwitch = findViewById(R.id.bg_scan_switch)
++        glyphCuesSwitch = findViewById(R.id.glyph_cues_switch)
++        glyphTestButton = findViewById(R.id.glyph_test_button)
++
++        val usbLockdown = bundle.getBoolean(KEY_KAERU_USB_LOCKDOWN, true)
++        val bfuHours = bundle.getInt(KEY_KAERU_BFU_HOURS, DEFAULT_KAERU_BFU_HOURS)
++        val powerLockdown = bundle.getBoolean(KEY_KAERU_POWER_LOCKDOWN, true)
++        val blockBgScan = bundle.getBoolean(KEY_KAERU_BLOCK_BG_SCAN, true)
++        val glyphCues = bundle.getBoolean(KEY_KAERU_GLYPH_CUES, true)
++
++        bundle.putBoolean(KEY_KAERU_USB_LOCKDOWN, usbLockdown)
++        bundle.putInt(KEY_KAERU_BFU_HOURS, bfuHours)
++        bundle.putBoolean(KEY_KAERU_POWER_LOCKDOWN, powerLockdown)
++        bundle.putBoolean(KEY_KAERU_BLOCK_BG_SCAN, blockBgScan)
++        bundle.putBoolean(KEY_KAERU_GLYPH_CUES, glyphCues)
++
++        usbLockdownSwitch.isChecked = usbLockdown
++        powerLockdownSwitch.isChecked = powerLockdown
++        bgScanSwitch.isChecked = blockBgScan
++        glyphCuesSwitch.isChecked = glyphCues
++        glyphTestButton.isEnabled = glyphCues
++
++        findViewById<View>(R.id.usb_lockdown_card)?.setOnClickListener {
++            usbLockdownSwitch.toggle()
++        }
++        usbLockdownSwitch.setOnCheckedChangeListener { _, checked ->
++            bundle.putBoolean(KEY_KAERU_USB_LOCKDOWN, checked)
++        }
++
++        findViewById<View>(R.id.power_lockdown_card)?.setOnClickListener {
++            powerLockdownSwitch.toggle()
++        }
++        powerLockdownSwitch.setOnCheckedChangeListener { _, checked ->
++            bundle.putBoolean(KEY_KAERU_POWER_LOCKDOWN, checked)
++        }
++
++        findViewById<View>(R.id.bg_scan_card)?.setOnClickListener {
++            bgScanSwitch.toggle()
++        }
++        bgScanSwitch.setOnCheckedChangeListener { _, checked ->
++            bundle.putBoolean(KEY_KAERU_BLOCK_BG_SCAN, checked)
++        }
++
++        glyphCuesSwitch.setOnCheckedChangeListener { _, checked ->
++            bundle.putBoolean(KEY_KAERU_GLYPH_CUES, checked)
++            glyphTestButton.isEnabled = checked
++            if (checked) {
++                sendGlyphCue("frog")
++            } else {
++                sendGlyphClear()
++            }
++        }
++
++        glyphTestButton.setOnClickListener {
++            sendGlyphCue("frog")
++            glyphTestButton.setText(R.string.kaeru_defense_glyph_sent)
++            glyphTestButton.postDelayed(
++                { glyphTestButton.setText(R.string.kaeru_defense_glyph_test) },
++                1500L,
++            )
++        }
++
++        bfuGroup.check(
++            when (bfuHours) {
++                0 -> R.id.bfu_off
++                12 -> R.id.bfu_12h
++                24 -> R.id.bfu_24h
++                72 -> R.id.bfu_72h
++                else -> R.id.bfu_18h
++            }
++        )
++        bfuGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
++            if (!isChecked) return@addOnButtonCheckedListener
++            val hours =
++                when (checkedId) {
++                    R.id.bfu_off -> 0
++                    R.id.bfu_12h -> 12
++                    R.id.bfu_24h -> 24
++                    R.id.bfu_72h -> 72
++                    else -> 18
++                }
++            bundle.putInt(KEY_KAERU_BFU_HOURS, hours)
++        }
++    }
++
++    private fun sendGlyphCue(cue: String) {
++        runCatching {
++            val intent =
++                Intent(ACTION_GLYPH_CUE).apply {
++                    component = ComponentName(GLYPH_PACKAGE, GLYPH_RECEIVER)
++                    putExtra("cue", cue)
++                }
++            sendBroadcast(intent)
++        }
++    }
++
++    private fun sendGlyphClear() {
++        runCatching {
++            val intent =
++                Intent(ACTION_GLYPH_CLEAR).apply {
++                    component = ComponentName(GLYPH_PACKAGE, GLYPH_RECEIVER)
++                }
++            sendBroadcast(intent)
++        }
++    }
++
++    override val layoutResId = R.layout.kaeru_defense_activity
++
++    override val titleResId = R.string.kaeru_defense_title
++
++    override val iconResId = R.drawable.ic_kaeru_defense
++
++    companion object {
++        private const val ACTION_GLYPH_CUE = "org.froggerpro.glyph.ACTION_CUE"
++        private const val ACTION_GLYPH_CLEAR = "org.froggerpro.glyph.ACTION_CLEAR"
++        private const val GLYPH_PACKAGE = "org.froggerpro.glyph"
++        private const val GLYPH_RECEIVER = "org.froggerpro.glyph.GlyphCueReceiver"
++    }
++}
+diff --git a/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/KaeruPostureActivity.kt b/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/KaeruPostureActivity.kt
+new file mode 100644
+index 0000000..3b0bc28
+--- /dev/null
++++ b/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/KaeruPostureActivity.kt
+@@ -0,0 +1,87 @@
++/*
++ * SPDX-FileCopyrightText: Ryū KaeruOS Project
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package org.lineageos.setupwizard
++
++import android.content.ComponentName
++import android.content.Intent
++import android.os.Bundle
++import android.view.View
++import org.lineageos.setupwizard.base.BaseSetupWizardActivity
++
++class KaeruPostureActivity : BaseSetupWizardActivity() {
++
++    private data class PostureOption(
++        val id: String,
++        val tileId: Int,
++        val checkId: Int,
++    )
++
++    private val options =
++        listOf(
++            PostureOption("ops", R.id.posture_ops, R.id.posture_ops_check),
++            PostureOption("hardened", R.id.posture_hardened, R.id.posture_hardened_check),
++            PostureOption("dark", R.id.posture_dark, R.id.posture_dark_check),
++            PostureOption("lab", R.id.posture_lab, R.id.posture_lab_check),
++            PostureOption("rf", R.id.posture_rf, R.id.posture_rf_check),
++        )
++
++    private var selectedPosture: String = DEFAULT_KAERU_POSTURE
++
++    override fun onCreate(savedInstanceState: Bundle?) {
++        super.onCreate(savedInstanceState)
++        setDescriptionText(getString(R.string.kaeru_posture_subtitle))
++
++        selectedPosture =
++            SetupWizardApp.settingsBundle.getString(KEY_KAERU_POSTURE, DEFAULT_KAERU_POSTURE)
++                ?: DEFAULT_KAERU_POSTURE
++
++        options.forEach { opt ->
++            findViewById<View>(opt.tileId)?.setOnClickListener {
++                selectPosture(opt.id, emitCue = true)
++            }
++        }
++        selectPosture(selectedPosture, emitCue = false)
++    }
++
++    private fun selectPosture(postureId: String, emitCue: Boolean) {
++        selectedPosture = postureId
++        SetupWizardApp.settingsBundle.putString(KEY_KAERU_POSTURE, postureId)
++
++        options.forEach { opt ->
++            val selected = opt.id == postureId
++            findViewById<View>(opt.tileId)?.isSelected = selected
++            findViewById<View>(opt.checkId)?.visibility =
++                if (selected) View.VISIBLE else View.INVISIBLE
++        }
++
++        if (emitCue && SetupWizardApp.settingsBundle.getBoolean(KEY_KAERU_GLYPH_CUES, true)) {
++            sendGlyphCue(postureId)
++        }
++    }
++
++    private fun sendGlyphCue(cue: String) {
++        runCatching {
++            val intent =
++                Intent(ACTION_GLYPH_CUE).apply {
++                    component = ComponentName(GLYPH_PACKAGE, GLYPH_RECEIVER)
++                    putExtra("cue", cue)
++                }
++            sendBroadcast(intent)
++        }
++    }
++
++    override val layoutResId = R.layout.kaeru_posture_activity
++
++    override val titleResId = R.string.kaeru_posture_title
++
++    override val iconResId = R.drawable.ic_kaeru_shield
++
++    companion object {
++        private const val ACTION_GLYPH_CUE = "org.froggerpro.glyph.ACTION_CUE"
++        private const val GLYPH_PACKAGE = "org.froggerpro.glyph"
++        private const val GLYPH_RECEIVER = "org.froggerpro.glyph.GlyphCueReceiver"
++    }
++}
+diff --git a/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/SetupWizardActivity.kt b/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/SetupWizardActivity.kt
+index 20d7796..7e8ea50 100644
+--- a/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/SetupWizardActivity.kt
++++ b/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/SetupWizardActivity.kt
+@@ -6,9 +6,11 @@
+ 
+ package org.lineageos.setupwizard
+ 
++import android.app.UiModeManager
+ import android.content.Intent
+ import android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+ import android.os.Bundle
++import android.provider.Settings
+ import android.util.Log
+ import androidx.appcompat.app.AppCompatActivity
+ import org.lineageos.setupwizard.util.SetupWizardUtils
+@@ -27,6 +29,7 @@ class SetupWizardActivity : AppCompatActivity() {
+         }
+         SetupWizardUtils.enableComponent(this, WizardManager::class.java)
+         SetupWizardUtils.enableGesturalNavigation(this)
++        applyDefaultKaeruDarkMode()
+         val scriptUri =
+             when {
+                 SetupWizardUtils.isOwner() -> R.string.lineage_wizard_script_uri
+@@ -45,7 +48,23 @@ class SetupWizardActivity : AppCompatActivity() {
+         finish()
+     }
+ 
++    private fun applyDefaultKaeruDarkMode() {
++        val prefs = SetupWizardUtils.getPrefs(this)
++        if (prefs.getBoolean(PREF_DEFAULT_DARK_APPLIED, false)) {
++            return
++        }
++        val setupDone =
++            Settings.Secure.getInt(contentResolver, Settings.Secure.USER_SETUP_COMPLETE, 0) != 0
++        if (!setupDone) {
++            runCatching {
++                getSystemService(UiModeManager::class.java)?.setNightModeActivated(true)
++            }
++        }
++        prefs.edit().putBoolean(PREF_DEFAULT_DARK_APPLIED, true).apply()
++    }
++
+     companion object {
+         private const val TAG = "SetupWizardActivity"
++        private const val PREF_DEFAULT_DARK_APPLIED = "kaeru_default_dark_applied"
+     }
+ }
+diff --git a/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/SetupWizardApp.kt b/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/SetupWizardApp.kt
+index 95056e1..56120ff 100644
+--- a/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/SetupWizardApp.kt
++++ b/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/SetupWizardApp.kt
+@@ -41,6 +41,19 @@ const val IGNORE_SIM_LOCALE_PROP = "ro.setupwizard.ignore_sim_locale"
+ 
+ const val NAVIGATION_OPTION_KEY = "navigation_option"
+ 
++const val KEY_KAERU_POSTURE = "kaeru_posture"
++const val KEY_KAERU_BFU_HOURS = "kaeru_bfu_hours"
++const val KEY_KAERU_USB_LOCKDOWN = "kaeru_usb_lockdown"
++const val KEY_KAERU_POWER_LOCKDOWN = "kaeru_power_lockdown"
++const val KEY_KAERU_BLOCK_BG_SCAN = "kaeru_block_bg_scan"
++const val KEY_KAERU_GLYPH_CUES = "kaeru_glyph_cues"
++const val KEY_KAERU_PRIVATE_DNS = "kaeru_private_dns"
++
++const val DEFAULT_KAERU_POSTURE = "ops"
++const val DEFAULT_KAERU_BFU_HOURS = 18
++const val KAERU_PRIVATE_DNS_HOST = "dns.quad9.net"
++const val KAERU_SETUP_APPLY_PROP = "sys.kaeru.setup_apply"
++
+ const val RADIO_READY_TIMEOUT = 10 * 1000
+ 
+ class SetupWizardApp : Application() {
+diff --git a/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/WelcomeActivity.kt b/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/WelcomeActivity.kt
+index 9b80d62..98ae3ba 100644
+--- a/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/WelcomeActivity.kt
++++ b/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/WelcomeActivity.kt
+@@ -6,12 +6,18 @@
+ package org.lineageos.setupwizard
+ 
+ import android.content.Intent
++import android.graphics.ImageDecoder
++import android.graphics.Outline
++import android.graphics.drawable.AnimatedImageDrawable
+ import android.os.Build
+ import android.os.Bundle
++import android.os.SystemProperties
+ import android.util.TypedValue
+ import android.view.View
+ import android.view.ViewGroup
+ import android.view.ViewGroup.MarginLayoutParams
++import android.view.ViewOutlineProvider
++import android.widget.ImageView
+ import android.widget.TextView
+ import androidx.activity.OnBackPressedCallback
+ import androidx.core.view.updateLayoutParams
+@@ -20,6 +26,7 @@ import com.google.android.setupcompat.util.SystemBarHelper
+ import com.google.android.setupdesign.R as SudR
+ import com.google.android.setupdesign.template.FloatingActionButtonMixin
+ import com.google.android.setupdesign.template.FloatingBackButtonMixin
++import java.io.File
+ import org.lineageos.setupwizard.base.GlifTemplate
+ import org.lineageos.setupwizard.base.SubBaseActivity
+ import org.lineageos.setupwizard.system.DeviceInfoActivity
+@@ -64,6 +71,60 @@ class WelcomeActivity : SubBaseActivity() {
+             } else {
+                 getString(R.string.setup_welcome_message, getString(R.string.os_name))
+             }
++
++        findViewById<TextView>(R.id.welcome_device_badge)?.let { badge ->
++            val kaeruVersion = SystemProperties.get("ro.kaeru.version", "")
++            badge.text =
++                if (kaeruVersion.isNotEmpty()) {
++                    getString(R.string.welcome_device_badge, kaeruVersion)
++                } else {
++                    getString(R.string.welcome_device_badge_fallback)
++                }
++        }
++
++        setupKaeruHeroArtwork()
++    }
++
++    private fun setupKaeruHeroArtwork() {
++        val brandLogo = findViewById<ImageView>(R.id.brand_logo) ?: return
++        val radiusPx =
++            TypedValue.applyDimension(
++                TypedValue.COMPLEX_UNIT_DIP,
++                24f,
++                resources.displayMetrics,
++            )
++        brandLogo.outlineProvider =
++            object : ViewOutlineProvider() {
++                override fun getOutline(view: View, outline: Outline) {
++                    outline.setRoundRect(0, 0, view.width, view.height, radiusPx)
++                }
++            }
++        brandLogo.clipToOutline = true
++
++        val heroGif = File(HERO_GIF_PATH)
++        val heroJpg = File(HERO_JPG_PATH)
++        Thread {
++                val drawable =
++                    runCatching {
++                            when {
++                                heroGif.isFile ->
++                                    ImageDecoder.decodeDrawable(ImageDecoder.createSource(heroGif))
++                                heroJpg.isFile ->
++                                    ImageDecoder.decodeDrawable(ImageDecoder.createSource(heroJpg))
++                                else -> null
++                            }
++                        }
++                        .getOrNull() ?: return@Thread
++                runOnUiThread {
++                    if (isFinishing || isDestroyed) return@runOnUiThread
++                    brandLogo.setImageDrawable(drawable)
++                    (drawable as? AnimatedImageDrawable)?.apply {
++                        repeatCount = AnimatedImageDrawable.REPEAT_INFINITE
++                        start()
++                    }
++                }
++            }
++            .start()
+     }
+ 
+     private fun MaterialButton.applyChipStyle(label: CharSequence) {
+@@ -151,5 +212,7 @@ class WelcomeActivity : SubBaseActivity() {
+     companion object {
+         private const val ACTION_ACCESSIBILITY_SETTINGS =
+             "android.settings.ACCESSIBILITY_SETTINGS_FOR_SUW"
++        private const val HERO_GIF_PATH = "/product/etc/kaeru-branding/welcome-hero.gif"
++        private const val HERO_JPG_PATH = "/product/etc/kaeru-branding/welcome-hero.jpg"
+     }
+ }
+diff --git a/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt b/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt
+index 7e68e96..dcbfb25 100644
+--- a/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt
++++ b/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/settings/LineageSettingsActivity.kt
+@@ -1,6 +1,7 @@
+ /*
+  * SPDX-FileCopyrightText: 2016 The CyanogenMod Project
+  * SPDX-FileCopyrightText: The LineageOS Project
++ * SPDX-FileCopyrightText: Ryū KaeruOS Project
+  * SPDX-License-Identifier: Apache-2.0
+  */
+ 
+@@ -9,10 +10,10 @@ package org.lineageos.setupwizard.settings
+ import android.content.Context
+ import android.os.Bundle
+ import android.os.UserHandle
+-import android.text.TextUtils
+ import lineageos.hardware.LineageHardwareManager
+ import lineageos.providers.LineageSettings
+ import org.lineageos.setupwizard.DISABLE_NAV_KEYS
++import org.lineageos.setupwizard.KEY_KAERU_PRIVATE_DNS
+ import org.lineageos.setupwizard.KEY_SEND_METRICS
+ import org.lineageos.setupwizard.R
+ import org.lineageos.setupwizard.SetupWizardApp
+@@ -20,6 +21,7 @@ import org.lineageos.setupwizard.base.BaseSetupWizardActivity
+ 
+ class LineageSettingsActivity : BaseSetupWizardActivity() {
+ 
++    private val privateDnsItem by lazy { toggle(R.id.private_dns_item) }
+     private val metricsItem by lazy { toggle(R.id.metrics_item) }
+     private val navKeysItem by lazy { toggle(R.id.nav_keys_item) }
+ 
+@@ -29,11 +31,21 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
+         super.onCreate(savedInstanceState)
+ 
+         val osName = getString(R.string.os_name)
+-        setDescriptionText(buildDescription(osName))
++        setDescriptionText(
++            getString(
++                R.string.services_full_description,
++                getString(R.string.services_pp_explanation, osName),
++                getString(R.string.services_find_privacy_policy),
++            )
++        )
++
++        privateDnsItem.setOnCheckedChangeListener { isChecked ->
++            SetupWizardApp.settingsBundle.putBoolean(KEY_KAERU_PRIVATE_DNS, isChecked)
++        }
+ 
+-        val metricsHelpImproveLineage = getString(R.string.services_help_improve_cm, osName)
++        val metricsHelpImprove = getString(R.string.services_help_improve_cm, osName)
+         metricsItem.summary =
+-            getString(R.string.services_metrics_label, metricsHelpImproveLineage, osName, osName)
++            getString(R.string.services_metrics_label, metricsHelpImprove, osName, osName)
+         metricsItem.setOnCheckedChangeListener { isChecked ->
+             SetupWizardApp.settingsBundle.putBoolean(KEY_SEND_METRICS, isChecked)
+         }
+@@ -47,6 +59,7 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
+ 
+     override fun onResume() {
+         super.onResume()
++        updatePrivateDnsOption()
+         updateDisableNavkeysOption()
+         updateMetricsOption()
+     }
+@@ -55,25 +68,20 @@ class LineageSettingsActivity : BaseSetupWizardActivity() {
+ 
+     override val titleResId = R.string.setup_services
+ 
+-    override val iconResId = R.drawable.logo
++    override val iconResId = R.drawable.kaeru_emblem
+ 
+     override val itemEntriesResId = R.xml.lineage_settings_items
+ 
+-    private fun buildDescription(osName: String): CharSequence =
+-        TextUtils.concat(
+-            getString(
+-                R.string.services_full_description,
+-                getString(R.string.services_pp_explanation, osName),
+-                getString(R.string.services_find_privacy_policy),
+-            ),
+-            "\n\n",
+-            getText(R.string.services_privacy_policy_uri),
+-        )
++    private fun updatePrivateDnsOption() {
++        val myPageBundle = SetupWizardApp.settingsBundle
++        val enabled = myPageBundle.getBoolean(KEY_KAERU_PRIVATE_DNS, true)
++        privateDnsItem.isChecked = enabled
++        myPageBundle.putBoolean(KEY_KAERU_PRIVATE_DNS, enabled)
++    }
+ 
+     private fun updateMetricsOption() {
+         val myPageBundle = SetupWizardApp.settingsBundle
+-        val metricsChecked =
+-            !myPageBundle.containsKey(KEY_SEND_METRICS) || myPageBundle.getBoolean(KEY_SEND_METRICS)
++        val metricsChecked = myPageBundle.getBoolean(KEY_SEND_METRICS, false)
+         metricsItem.isChecked = metricsChecked
+         myPageBundle.putBoolean(KEY_SEND_METRICS, metricsChecked)
+     }
+diff --git a/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/settings/ThemeSettingsActivity.kt b/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/settings/ThemeSettingsActivity.kt
+index f48a5e4..a367f16 100644
+--- a/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/settings/ThemeSettingsActivity.kt
++++ b/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/settings/ThemeSettingsActivity.kt
+@@ -7,6 +7,7 @@ package org.lineageos.setupwizard.settings
+ 
+ import android.app.UiModeManager
+ import android.content.res.Configuration
++import android.graphics.ImageDecoder
+ import android.graphics.Outline
+ import android.os.Bundle
+ import android.view.View
+@@ -14,6 +15,7 @@ import android.view.ViewOutlineProvider
+ import android.widget.ImageView
+ import com.google.android.material.button.MaterialButtonToggleGroup
+ import com.google.android.material.materialswitch.MaterialSwitch
++import java.io.File
+ import lineageos.providers.LineageSettings
+ import org.lineageos.setupwizard.R
+ import org.lineageos.setupwizard.base.BaseSetupWizardActivity
+@@ -32,7 +34,9 @@ class ThemeSettingsActivity : BaseSetupWizardActivity() {
+         val modeGroup = findViewById<MaterialButtonToggleGroup>(R.id.theme_mode_group)
+         val blackTheme = findViewById<MaterialSwitch>(R.id.black_theme)
+         blackThemeCard = findViewById(R.id.black_theme_card)
+-        roundPreviewWallpaper(findViewById(R.id.theme_preview_wallpaper))
++        val wallpaperView = findViewById<ImageView>(R.id.theme_preview_wallpaper)
++        loadKaeruPreviewWallpaper(wallpaperView)
++        roundPreviewWallpaper(wallpaperView)
+         val isNight =
+             (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                 Configuration.UI_MODE_NIGHT_YES
+@@ -67,6 +71,15 @@ class ThemeSettingsActivity : BaseSetupWizardActivity() {
+         setBlackThemeRevealed(isNight)
+     }
+ 
++    private fun loadKaeruPreviewWallpaper(wallpaper: ImageView) {
++        val heroFile = File(KAERU_PREVIEW_WALLPAPER_PATH)
++        if (!heroFile.isFile) return
++        runCatching {
++            val drawable = ImageDecoder.decodeDrawable(ImageDecoder.createSource(heroFile))
++            wallpaper.setImageDrawable(drawable)
++        }
++    }
++
+     private fun roundPreviewWallpaper(wallpaper: ImageView) {
+         wallpaper.outlineProvider =
+             object : ViewOutlineProvider() {
+@@ -108,5 +121,6 @@ class ThemeSettingsActivity : BaseSetupWizardActivity() {
+         // Both taken from the preview artwork's viewport, see theme_preview_qs.xml.
+         private const val PREVIEW_WIDTH = 412f
+         private const val PREVIEW_CORNER_RADIUS = 28f
++        private const val KAERU_PREVIEW_WALLPAPER_PATH = "/product/etc/kaeru-branding/welcome-hero.jpg"
+     }
+ }
+diff --git a/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/system/DeviceInfoActivity.kt b/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/system/DeviceInfoActivity.kt
+index c347914..3327bc9 100644
+--- a/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/system/DeviceInfoActivity.kt
++++ b/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/system/DeviceInfoActivity.kt
+@@ -7,6 +7,7 @@ package org.lineageos.setupwizard.system
+ 
+ import android.os.Build
+ import android.os.Bundle
++import android.os.SystemProperties
+ import android.telephony.TelephonyManager
+ import android.telephony.euicc.EuiccManager
+ import android.util.Log
+@@ -34,6 +35,12 @@ class DeviceInfoActivity : BaseSetupWizardActivity() {
+     private fun deviceIdentifiers(): List<Pair<String, String>> {
+         val identifiers = mutableListOf<Pair<String, String>>()
+ 
++        val kaeruVersion = SystemProperties.get("ro.kaeru.version", "")
++        if (kaeruVersion.isNotEmpty()) {
++            identifiers += getString(R.string.device_info_kaeru_version) to "Ryū KaeruOS $kaeruVersion"
++        }
++        identifiers += getString(R.string.device_info_device) to "Nothing Phone (4a) Pro (${Build.DEVICE})"
++
+         val telephonyManager = getSystemService(TelephonyManager::class.java)
+         if (telephonyManager != null) {
+             val slotCount = telephonyManager.activeModemCount
+diff --git a/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/util/SetupWizardUtils.kt b/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/util/SetupWizardUtils.kt
+index 69d99cd..20be889 100644
+--- a/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/util/SetupWizardUtils.kt
++++ b/packages/apps/SetupWizard/app/src/main/java/org/lineageos/setupwizard/util/SetupWizardUtils.kt
+@@ -40,8 +40,19 @@ import lineageos.hardware.LineageHardwareManager
+ import lineageos.providers.LineageSettings
+ import org.json.JSONObject
+ import org.lineageos.internal.util.DeviceKeysConstants.KEY_MASK_APP_SWITCH
++import org.lineageos.setupwizard.DEFAULT_KAERU_BFU_HOURS
++import org.lineageos.setupwizard.DEFAULT_KAERU_POSTURE
+ import org.lineageos.setupwizard.DISABLE_NAV_KEYS
+ import org.lineageos.setupwizard.ENABLE_RECOVERY_UPDATE
++import org.lineageos.setupwizard.KAERU_PRIVATE_DNS_HOST
++import org.lineageos.setupwizard.KAERU_SETUP_APPLY_PROP
++import org.lineageos.setupwizard.KEY_KAERU_BFU_HOURS
++import org.lineageos.setupwizard.KEY_KAERU_BLOCK_BG_SCAN
++import org.lineageos.setupwizard.KEY_KAERU_GLYPH_CUES
++import org.lineageos.setupwizard.KEY_KAERU_POSTURE
++import org.lineageos.setupwizard.KEY_KAERU_POWER_LOCKDOWN
++import org.lineageos.setupwizard.KEY_KAERU_PRIVATE_DNS
++import org.lineageos.setupwizard.KEY_KAERU_USB_LOCKDOWN
+ import org.lineageos.setupwizard.KEY_SEND_METRICS
+ import org.lineageos.setupwizard.LOGV
+ import org.lineageos.setupwizard.NAVIGATION_OPTION_KEY
+@@ -224,6 +235,7 @@ object SetupWizardUtils {
+         handleNavKeys(context)
+         handleRecoveryUpdate()
+         handleNavigationOption()
++        handleKaeruSecuritySetup(context)
+         WallpaperManager.getInstance(context).forgetLoadedWallpaper()
+         disableHome(context)
+         enableStatusBar()
+@@ -350,6 +362,47 @@ object SetupWizardUtils {
+         }
+     }
+ 
++    private fun handleKaeruSecuritySetup(context: Context) {
++        if (!isOwner()) {
++            return
++        }
++        val bundle = SetupWizardApp.settingsBundle
++        val cr = context.contentResolver
++
++        val posture = bundle.getString(KEY_KAERU_POSTURE, DEFAULT_KAERU_POSTURE)
++            ?: DEFAULT_KAERU_POSTURE
++        val bfuHours = bundle.getInt(KEY_KAERU_BFU_HOURS, DEFAULT_KAERU_BFU_HOURS)
++        val usbLockdown = bundle.getBoolean(KEY_KAERU_USB_LOCKDOWN, true)
++        val powerLockdown = bundle.getBoolean(KEY_KAERU_POWER_LOCKDOWN, true)
++        val blockBgScan = bundle.getBoolean(KEY_KAERU_BLOCK_BG_SCAN, true)
++        val glyphCues = bundle.getBoolean(KEY_KAERU_GLYPH_CUES, true)
++        val privateDns = bundle.getBoolean(KEY_KAERU_PRIVATE_DNS, true)
++
++        runCatching {
++            Settings.Secure.putInt(cr, "lockdown_in_power_menu", if (powerLockdown) 1 else 0)
++            Settings.Secure.putString(cr, "kaeru_setup_posture", posture)
++            Settings.Secure.putInt(cr, "kaeru_setup_bfu_hours", bfuHours)
++            Settings.Secure.putInt(cr, "kaeru_setup_usb_lockdown", if (usbLockdown) 1 else 0)
++            Settings.Secure.putInt(cr, "kaeru_setup_glyph_cues", if (glyphCues) 1 else 0)
++            Settings.Secure.putInt(cr, "kaeru_setup_applied", 0)
++
++            Settings.Global.putInt(cr, "wifi_scan_always_enabled", if (blockBgScan) 0 else 1)
++            Settings.Global.putInt(cr, "ble_scan_always_enabled", if (blockBgScan) 0 else 1)
++
++            if (privateDns) {
++                Settings.Global.putString(cr, "private_dns_mode", "hostname")
++                Settings.Global.putString(cr, "private_dns_specifier", KAERU_PRIVATE_DNS_HOST)
++            } else {
++                Settings.Global.putString(cr, "private_dns_mode", "opportunistic")
++            }
++        }.onFailure { Log.w(TAG, "Failed writing KaeruOS setup settings", it) }
++
++        // Trigger init's kaeru_setup_apply oneshot service (root/ksu) to apply kaeru-mode,
++        // kaeru-bfu, and kaeru-glyph immediately under Enforcing SELinux.
++        runCatching { SystemProperties.set(KAERU_SETUP_APPLY_PROP, "1") }
++            .onFailure { Log.w(TAG, "Failed triggering $KAERU_SETUP_APPLY_PROP", it) }
++    }
++
+     private fun writeDisableNavkeysOption(context: Context, enabled: Boolean) {
+         val virtualKeysEnabled =
+             LineageSettings.System.getIntForUser(
+diff --git a/packages/apps/SetupWizard/app/src/main/res/drawable/ic_kaeru_defense.xml b/packages/apps/SetupWizard/app/src/main/res/drawable/ic_kaeru_defense.xml
+new file mode 100644
+index 0000000..00934c4
+--- /dev/null
++++ b/packages/apps/SetupWizard/app/src/main/res/drawable/ic_kaeru_defense.xml
+@@ -0,0 +1,15 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: Ryū KaeruOS Project
++     SPDX-License-Identifier: Apache-2.0
++-->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="32dp"
++    android:height="32dp"
++    android:tint="?attr/colorPrimary"
++    android:viewportWidth="24"
++    android:viewportHeight="24">
++    <path
++        android:fillColor="@android:color/white"
++        android:pathData="M18,8h-1V6c0,-2.76 -2.24,-5 -5,-5S7,3.24 7,6v2H6c-1.1,0 -2,0.9 -2,2v10c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V10C20,8.9 19.1,8 18,8zM9,6c0,-1.66 1.34,-3 3,-3s3,1.34 3,3v2H9V6zM18,20H6V10h12V20zM12,17c1.1,0 2,-0.9 2,-2s-0.9,-2 -2,-2s-2,0.9 -2,2S10.9,17 12,17z" />
++</vector>
+diff --git a/packages/apps/SetupWizard/app/src/main/res/drawable/ic_kaeru_shield.xml b/packages/apps/SetupWizard/app/src/main/res/drawable/ic_kaeru_shield.xml
+new file mode 100644
+index 0000000..c499b66
+--- /dev/null
++++ b/packages/apps/SetupWizard/app/src/main/res/drawable/ic_kaeru_shield.xml
+@@ -0,0 +1,15 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: Ryū KaeruOS Project
++     SPDX-License-Identifier: Apache-2.0
++-->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="32dp"
++    android:height="32dp"
++    android:tint="?attr/colorPrimary"
++    android:viewportWidth="24"
++    android:viewportHeight="24">
++    <path
++        android:fillColor="@android:color/white"
++        android:pathData="M12,2L4,5v6.09c0,5.05 3.41,9.76 8,10.91c4.59,-1.15 8,-5.86 8,-10.91V5L12,2zM18,11.09c0,4 -2.55,7.7 -6,8.83c-3.45,-1.13 -6,-4.82 -6,-8.83V6.31l6,-2.12l6,2.12V11.09zM10.5,14.5l-2.5,-2.5l1.41,-1.41L10.5,11.67l4.09,-4.09L16,9L10.5,14.5z" />
++</vector>
+diff --git a/packages/apps/SetupWizard/app/src/main/res/drawable/ic_launcher_background.xml b/packages/apps/SetupWizard/app/src/main/res/drawable/ic_launcher_background.xml
+index 1171190..dae53a7 100644
+--- a/packages/apps/SetupWizard/app/src/main/res/drawable/ic_launcher_background.xml
++++ b/packages/apps/SetupWizard/app/src/main/res/drawable/ic_launcher_background.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <!--
+-     SPDX-FileCopyrightText: The LineageOS Project
++     SPDX-FileCopyrightText: Ryū KaeruOS Project
+      SPDX-License-Identifier: Apache-2.0
+ -->
+ <vector xmlns:android="http://schemas.android.com/apk/res/android"
+@@ -8,8 +8,7 @@
+     android:height="108dp"
+     android:viewportWidth="108"
+     android:viewportHeight="108">
+-
+     <path
+-        android:fillColor="#ffffff"
++        android:fillColor="#070B0F"
+         android:pathData="M0,0h108v108h-108z" />
+ </vector>
+diff --git a/packages/apps/SetupWizard/app/src/main/res/drawable/ic_launcher_foreground.xml b/packages/apps/SetupWizard/app/src/main/res/drawable/ic_launcher_foreground.xml
+index 53e0736..d764db2 100644
+--- a/packages/apps/SetupWizard/app/src/main/res/drawable/ic_launcher_foreground.xml
++++ b/packages/apps/SetupWizard/app/src/main/res/drawable/ic_launcher_foreground.xml
+@@ -1,37 +1,31 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <!--
+-     SPDX-FileCopyrightText: The LineageOS Project
++     SPDX-FileCopyrightText: Ryū KaeruOS Project
+      SPDX-License-Identifier: Apache-2.0
+ -->
+ <vector xmlns:android="http://schemas.android.com/apk/res/android"
+-    xmlns:aapt="http://schemas.android.com/aapt"
+     android:width="108dp"
+     android:height="108dp"
+-    android:viewportWidth="108"
+-    android:viewportHeight="108">
+-
+-    <group>
+-        <clip-path android:pathData="M0,0h108v108h-108z" />
+-        <path
+-            android:fillColor="#167C80"
+-            android:pathData="M53.671,54.898C53.707,54.605 53.744,54.312 53.744,54C53.744,53.688 53.707,53.395 53.671,53.102L55.651,51.598C55.834,51.47 55.87,51.213 55.761,51.012L53.872,47.84C53.762,47.638 53.506,47.565 53.304,47.638L50.957,48.555C50.462,48.188 49.931,47.895 49.362,47.657L48.995,45.218C48.995,44.998 48.794,44.833 48.556,44.833H44.797C44.559,44.833 44.357,44.998 44.32,45.218L43.954,47.638C43.386,47.858 42.854,48.188 42.359,48.537L40.012,47.62C39.792,47.528 39.554,47.62 39.444,47.822L37.556,50.993C37.445,51.213 37.5,51.452 37.684,51.598L39.664,53.102C39.627,53.395 39.609,53.707 39.609,54C39.609,54.312 39.646,54.605 39.682,54.898L37.684,56.42C37.5,56.548 37.464,56.805 37.574,57.007L39.462,60.178C39.572,60.38 39.829,60.453 40.03,60.38L42.377,59.463C42.872,59.83 43.404,60.123 43.972,60.362L44.339,62.782C44.357,63.002 44.559,63.167 44.797,63.167H48.574C48.812,63.167 49.014,63.002 49.032,62.782L49.399,60.362C49.967,60.142 50.499,59.812 50.994,59.463L53.34,60.38C53.561,60.472 53.799,60.38 53.909,60.178L55.797,57.007C55.907,56.805 55.87,56.567 55.687,56.42L53.671,54.898ZM46.667,57.208C44.852,57.208 43.367,55.778 43.367,54C43.367,52.222 44.852,50.792 46.667,50.792C48.482,50.792 49.967,52.222 49.967,54C49.967,55.778 48.5,57.208 46.667,57.208ZM66.834,33.852L48.5,33.833C46.484,33.833 44.834,35.483 44.834,37.5V43H48.5V41.167H66.834V66.833H48.5V65H44.834V70.5C44.834,72.517 46.484,74.167 48.5,74.167H66.834C68.851,74.167 70.501,72.517 70.501,70.5V37.5C70.501,35.483 68.851,33.852 66.834,33.852Z" />
+-        <path
+-            android:fillAlpha="0.6"
+-            android:pathData="M28.54,28.54m-72,0a72,72 0,1 1,144 0a72,72 0,1 1,-144 0">
+-            <aapt:attr name="android:fillColor">
+-                <gradient
+-                    android:centerX="28.54"
+-                    android:centerY="28.54"
+-                    android:gradientRadius="72"
+-                    android:type="radial">
+-                    <item
+-                        android:color="#19FFFFFF"
+-                        android:offset="0" />
+-                    <item
+-                        android:color="#00FFFFFF"
+-                        android:offset="1" />
+-                </gradient>
+-            </aapt:attr>
+-        </path>
+-    </group>
++    android:viewportWidth="260"
++    android:viewportHeight="260">
++    <!-- Outer Dragon Crimson Ring -->
++    <path
++        android:strokeColor="#E8261A"
++        android:strokeWidth="10"
++        android:pathData="M130,44 A86,86 0 1,1 55,172" />
++    <!-- Katana diagonal -->
++    <path
++        android:strokeColor="#CFD6DC"
++        android:strokeWidth="7"
++        android:strokeLineCap="round"
++        android:pathData="M68,192 Q128,140 198,60" />
++    <path
++        android:strokeColor="#D4A017"
++        android:strokeWidth="9"
++        android:strokeLineCap="round"
++        android:pathData="M56,204 L74,186" />
++    <!-- Glowing Matrix Kaeru Frog -->
++    <path
++        android:fillColor="#3DDC84"
++        android:pathData="M96,108a6,6 0 1,0 12,0a6,6 0 1,0 -12,0z M152,108a6,6 0 1,0 12,0a6,6 0 1,0 -12,0z M84,126a6,6 0 1,0 12,0a6,6 0 1,0 -12,0z M100,126a6,6 0 1,0 12,0a6,6 0 1,0 -12,0z M116,126a6,6 0 1,0 12,0a6,6 0 1,0 -12,0z M132,126a6,6 0 1,0 12,0a6,6 0 1,0 -12,0z M148,126a6,6 0 1,0 12,0a6,6 0 1,0 -12,0z M164,126a6,6 0 1,0 12,0a6,6 0 1,0 -12,0z M84,144a6,6 0 1,0 12,0a6,6 0 1,0 -12,0z M100,144a6,6 0 1,0 12,0a6,6 0 1,0 -12,0z M116,144a6,6 0 1,0 12,0a6,6 0 1,0 -12,0z M132,144a6,6 0 1,0 12,0a6,6 0 1,0 -12,0z M148,144a6,6 0 1,0 12,0a6,6 0 1,0 -12,0z M164,144a6,6 0 1,0 12,0a6,6 0 1,0 -12,0z M96,162a6,6 0 1,0 12,0a6,6 0 1,0 -12,0z M112,162a6,6 0 1,0 12,0a6,6 0 1,0 -12,0z M128,162a6,6 0 1,0 12,0a6,6 0 1,0 -12,0z M144,162a6,6 0 1,0 12,0a6,6 0 1,0 -12,0z M160,162a6,6 0 1,0 12,0a6,6 0 1,0 -12,0z" />
+ </vector>
+diff --git a/packages/apps/SetupWizard/app/src/main/res/drawable/kaeru_credit_badge_bg.xml b/packages/apps/SetupWizard/app/src/main/res/drawable/kaeru_credit_badge_bg.xml
+new file mode 100644
+index 0000000..237c376
+--- /dev/null
++++ b/packages/apps/SetupWizard/app/src/main/res/drawable/kaeru_credit_badge_bg.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: Ryū KaeruOS Project
++     SPDX-License-Identifier: Apache-2.0
++-->
++<shape xmlns:android="http://schemas.android.com/apk/res/android"
++    android:shape="rectangle">
++    <solid android:color="@color/kaeru_credit_pill_bg" />
++    <corners android:radius="999dp" />
++</shape>
+diff --git a/packages/apps/SetupWizard/app/src/main/res/drawable/kaeru_emblem.xml b/packages/apps/SetupWizard/app/src/main/res/drawable/kaeru_emblem.xml
+new file mode 100644
+index 0000000..4192a4a
+--- /dev/null
++++ b/packages/apps/SetupWizard/app/src/main/res/drawable/kaeru_emblem.xml
+@@ -0,0 +1,88 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: Ryū KaeruOS Project
++     SPDX-License-Identifier: Apache-2.0
++-->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="260dp"
++    android:height="260dp"
++    android:viewportWidth="260"
++    android:viewportHeight="260">
++    <path
++        android:fillColor="#0b0f14"
++        android:pathData="M40.00,0.00h180.00a40.00,40.00 0 0,1 40.00,40.00v180.00a40.00,40.00 0 0,1 -40.00,40.00h-180.00a40.00,40.00 0 0,1 -40.00,-40.00v-180.00a40.00,40.00 0 0,1 40.00,-40.00z" />
++    <path
++        android:fillColor="#e8261a"
++        android:pathData="M30.30,165.60a2.00,2.00 0 1,0 4.00,0a2.00,2.00 0 1,0 -4.00,0z M28.20,159.60a2.10,2.10 0 1,0 4.20,0a2.10,2.10 0 1,0 -4.20,0z M26.50,153.50a2.20,2.20 0 1,0 4.40,0a2.20,2.20 0 1,0 -4.40,0z M25.10,147.30a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M24.20,141.00a2.40,2.40 0 1,0 4.80,0a2.40,2.40 0 1,0 -4.80,0z M23.50,134.70a2.60,2.60 0 1,0 5.20,0a2.60,2.60 0 1,0 -5.20,0z M23.30,128.40a2.70,2.70 0 1,0 5.40,0a2.70,2.70 0 1,0 -5.40,0z M23.50,122.10a2.80,2.80 0 1,0 5.60,0a2.80,2.80 0 1,0 -5.60,0z M24.10,115.80a2.90,2.90 0 1,0 5.80,0a2.90,2.90 0 1,0 -5.80,0z M25.00,109.50a3.00,3.00 0 1,0 6.00,0a3.00,3.00 0 1,0 -6.00,0z M26.40,103.40a3.10,3.10 0 1,0 6.20,0a3.10,3.10 0 1,0 -6.20,0z M28.10,97.30a3.20,3.20 0 1,0 6.40,0a3.20,3.20 0 1,0 -6.40,0z M30.10,91.40a3.30,3.30 0 1,0 6.60,0a3.30,3.30 0 1,0 -6.60,0z M32.60,85.60a3.40,3.40 0 1,0 6.80,0a3.40,3.40 0 1,0 -6.80,0z M35.30,80.00a3.50,3.50 0 1,0 7.00,0a3.50,3.50 0 1,0 -7.00,0z M38.40,74.50a3.60,3.60 0 1,0 7.20,0a3.60,3.60 0 1,0 -7.20,0z M41.80,69.30a3.80,3.80 0 1,0 7.60,0a3.80,3.80 0 1,0 -7.60,0z M45.50,64.20a3.90,3.90 0 1,0 7.80,0a3.90,3.90 0 1,0 -7.80,0z M49.60,59.50a4.00,4.00 0 1,0 8.00,0a4.00,4.00 0 1,0 -8.00,0z M53.90,55.00a4.10,4.10 0 1,0 8.20,0a4.10,4.10 0 1,0 -8.20,0z M58.50,50.70a4.20,4.20 0 1,0 8.40,0a4.20,4.20 0 1,0 -8.40,0z M63.30,46.80a4.30,4.30 0 1,0 8.60,0a4.30,4.30 0 1,0 -8.60,0z M68.40,43.10a4.40,4.40 0 1,0 8.80,0a4.40,4.40 0 1,0 -8.80,0z M73.70,39.80a4.50,4.50 0 1,0 9.00,0a4.50,4.50 0 1,0 -9.00,0z M79.20,36.80a4.60,4.60 0 1,0 9.20,0a4.60,4.60 0 1,0 -9.20,0z M84.80,34.20a4.70,4.70 0 1,0 9.40,0a4.70,4.70 0 1,0 -9.40,0z M90.60,31.90a4.80,4.80 0 1,0 9.60,0a4.80,4.80 0 1,0 -9.60,0z M96.50,30.00a4.90,4.90 0 1,0 9.80,0a4.90,4.90 0 1,0 -9.80,0z M102.50,28.50a5.00,5.00 0 1,0 10.00,0a5.00,5.00 0 1,0 -10.00,0z M108.70,27.30a5.10,5.10 0 1,0 10.20,0a5.10,5.10 0 1,0 -10.20,0z M114.90,26.50a5.10,5.10 0 1,0 10.20,0a5.10,5.10 0 1,0 -10.20,0z M121.10,26.10a5.20,5.20 0 1,0 10.40,0a5.20,5.20 0 1,0 -10.40,0z M127.40,26.00a5.30,5.30 0 1,0 10.60,0a5.30,5.30 0 1,0 -10.60,0z M133.60,26.40a5.40,5.40 0 1,0 10.80,0a5.40,5.40 0 1,0 -10.80,0z M139.70,27.10a5.50,5.50 0 1,0 11.00,0a5.50,5.50 0 1,0 -11.00,0z M145.90,28.20a5.60,5.60 0 1,0 11.20,0a5.60,5.60 0 1,0 -11.20,0z M151.90,29.70a5.70,5.70 0 1,0 11.40,0a5.70,5.70 0 1,0 -11.40,0z M157.80,31.60a5.80,5.80 0 1,0 11.60,0a5.80,5.80 0 1,0 -11.60,0z M163.80,33.80a5.80,5.80 0 1,0 11.60,0a5.80,5.80 0 1,0 -11.60,0z M169.40,36.40a5.90,5.90 0 1,0 11.80,0a5.90,5.90 0 1,0 -11.80,0z M174.90,39.30a6.00,6.00 0 1,0 12.00,0a6.00,6.00 0 1,0 -12.00,0z M180.30,42.60a6.10,6.10 0 1,0 12.20,0a6.10,6.10 0 1,0 -12.20,0z M185.50,46.20a6.10,6.10 0 1,0 12.20,0a6.10,6.10 0 1,0 -12.20,0z M190.30,50.10a6.20,6.20 0 1,0 12.40,0a6.20,6.20 0 1,0 -12.40,0z M195.00,54.30a6.30,6.30 0 1,0 12.60,0a6.30,6.30 0 1,0 -12.60,0z M199.30,58.70a6.40,6.40 0 1,0 12.80,0a6.40,6.40 0 1,0 -12.80,0z M203.50,63.50a6.40,6.40 0 1,0 12.80,0a6.40,6.40 0 1,0 -12.80,0z M207.30,68.40a6.50,6.50 0 1,0 13.00,0a6.50,6.50 0 1,0 -13.00,0z M210.80,73.60a6.60,6.60 0 1,0 13.20,0a6.60,6.60 0 1,0 -13.20,0z M214.10,79.10a6.60,6.60 0 1,0 13.20,0a6.60,6.60 0 1,0 -13.20,0z M216.90,84.70a6.70,6.70 0 1,0 13.40,0a6.70,6.70 0 1,0 -13.40,0z M219.50,90.40a6.70,6.70 0 1,0 13.40,0a6.70,6.70 0 1,0 -13.40,0z M221.60,96.40a6.80,6.80 0 1,0 13.60,0a6.80,6.80 0 1,0 -13.60,0z M223.50,102.40a6.80,6.80 0 1,0 13.60,0a6.80,6.80 0 1,0 -13.60,0z M224.90,108.50a6.90,6.90 0 1,0 13.80,0a6.90,6.90 0 1,0 -13.80,0z M226.00,114.80a6.90,6.90 0 1,0 13.80,0a6.90,6.90 0 1,0 -13.80,0z M226.60,121.00a7.00,7.00 0 1,0 14.00,0a7.00,7.00 0 1,0 -14.00,0z M227.00,127.30a7.00,7.00 0 1,0 14.00,0a7.00,7.00 0 1,0 -14.00,0z M226.80,133.70a7.10,7.10 0 1,0 14.20,0a7.10,7.10 0 1,0 -14.20,0z M226.40,140.00a7.10,7.10 0 1,0 14.20,0a7.10,7.10 0 1,0 -14.20,0z M225.50,146.20a7.20,7.20 0 1,0 14.40,0a7.20,7.20 0 1,0 -14.40,0z M224.30,152.50a7.20,7.20 0 1,0 14.40,0a7.20,7.20 0 1,0 -14.40,0z M222.80,158.60a7.20,7.20 0 1,0 14.40,0a7.20,7.20 0 1,0 -14.40,0z M220.80,164.60a7.30,7.30 0 1,0 14.60,0a7.30,7.30 0 1,0 -14.60,0z M218.50,170.50a7.30,7.30 0 1,0 14.60,0a7.30,7.30 0 1,0 -14.60,0z M215.90,176.20a7.30,7.30 0 1,0 14.60,0a7.30,7.30 0 1,0 -14.60,0z M212.80,181.80a7.40,7.40 0 1,0 14.80,0a7.40,7.40 0 1,0 -14.80,0z M209.50,187.20a7.40,7.40 0 1,0 14.80,0a7.40,7.40 0 1,0 -14.80,0z M205.80,192.40a7.40,7.40 0 1,0 14.80,0a7.40,7.40 0 1,0 -14.80,0z M201.90,197.30a7.40,7.40 0 1,0 14.80,0a7.40,7.40 0 1,0 -14.80,0z M197.60,202.00a7.40,7.40 0 1,0 14.80,0a7.40,7.40 0 1,0 -14.80,0z M193.00,206.40a7.50,7.50 0 1,0 15.00,0a7.50,7.50 0 1,0 -15.00,0z M188.30,210.60a7.50,7.50 0 1,0 15.00,0a7.50,7.50 0 1,0 -15.00,0z M183.20,214.40a7.50,7.50 0 1,0 15.00,0a7.50,7.50 0 1,0 -15.00,0z M178.00,218.00a7.50,7.50 0 1,0 15.00,0a7.50,7.50 0 1,0 -15.00,0z M172.50,221.20a7.50,7.50 0 1,0 15.00,0a7.50,7.50 0 1,0 -15.00,0z M166.90,224.00a7.50,7.50 0 1,0 15.00,0a7.50,7.50 0 1,0 -15.00,0z M161.10,226.60a7.50,7.50 0 1,0 15.00,0a7.50,7.50 0 1,0 -15.00,0z M155.20,228.70a7.50,7.50 0 1,0 15.00,0a7.50,7.50 0 1,0 -15.00,0z M149.10,230.50a7.50,7.50 0 1,0 15.00,0a7.50,7.50 0 1,0 -15.00,0z M143.00,232.00a7.50,7.50 0 1,0 15.00,0a7.50,7.50 0 1,0 -15.00,0z M136.70,233.00a7.50,7.50 0 1,0 15.00,0a7.50,7.50 0 1,0 -15.00,0z M128.80,233.70a9.10,9.10 0 1,0 18.20,0a9.10,9.10 0 1,0 -18.20,0z M123.30,234.00a8.30,8.30 0 1,0 16.60,0a8.30,8.30 0 1,0 -16.60,0z M117.80,233.90a7.50,7.50 0 1,0 15.00,0a7.50,7.50 0 1,0 -15.00,0z M112.30,233.40a6.70,6.70 0 1,0 13.40,0a6.70,6.70 0 1,0 -13.40,0z M106.70,232.60a6.00,6.00 0 1,0 12.00,0a6.00,6.00 0 1,0 -12.00,0z M101.30,231.30a5.20,5.20 0 1,0 10.40,0a5.20,5.20 0 1,0 -10.40,0z M96.00,229.70a4.40,4.40 0 1,0 8.80,0a4.40,4.40 0 1,0 -8.80,0z M90.80,227.70a3.60,3.60 0 1,0 7.20,0a3.60,3.60 0 1,0 -7.20,0z M29.4,95.5 L23.8,87.5 L33.4,85.6 Z M43.9,66.7 L41.0,57.4 L50.7,58.4 Z M66.5,43.4 L66.5,33.6 L75.5,37.5 Z M95.2,27.9 L98.2,18.6 L105.6,24.9 Z M127.3,21.7 L133.0,13.7 L138.2,22.0 Z M160.0,25.5 L167.8,19.5 L170.3,29.0 Z M190.1,38.9 L199.3,35.6 L198.9,45.4 Z M214.9,60.9 L224.7,60.5 L221.4,69.7 Z M232.0,89.3 L241.5,91.9 L235.5,99.7 Z M239.7,121.7 L248.0,127.0 L240.0,132.7 Z M237.4,155.0 L243.7,162.5 L234.3,165.6 Z M225.1,186.0 L228.9,195.1 L219.0,195.2 Z M204.0,212.0 L204.9,221.8 L195.5,219.0 Z M176.1,230.4 L174.0,240.0 L165.9,234.5 Z M101.7,219.8 L65.9,212.4 L58.2,215.9 L66.1,223.2 L60.2,227.4 L94.1,239.4 Z M93.9,217.9 L109.7,210.1 L86.4,215.0 Z" />
++    <path
++        android:fillColor="#ffd400"
++        android:pathData="M77.50,220.10a2.60,2.60 0 1,0 5.20,0a2.60,2.60 0 1,0 -5.20,0z" />
++    <path
++        android:strokeColor="#cfd6dc"
++        android:strokeWidth="7"
++        android:strokeLineCap="round"
++        android:pathData="M64 196 Q128 140 206 52" />
++    <path
++        android:strokeColor="#ffffff"
++        android:strokeWidth="1.6"
++        android:strokeLineCap="butt"
++        android:pathData="M66.5 198.5 Q130.5 142.5 208.5 54.5" />
++    <path
++        android:strokeColor="#1c1c1c"
++        android:strokeWidth="10"
++        android:strokeLineCap="round"
++        android:pathData="M46.00,214.00 L70.00,190.00" />
++    <path
++        android:strokeColor="#d4a017"
++        android:strokeWidth="2"
++        android:strokeLineCap="butt"
++        android:pathData="M45.00,207.00 L53.00,215.00" />
++    <path
++        android:strokeColor="#d4a017"
++        android:strokeWidth="2"
++        android:strokeLineCap="butt"
++        android:pathData="M50.50,201.50 L58.50,209.50" />
++    <path
++        android:strokeColor="#d4a017"
++        android:strokeWidth="2"
++        android:strokeLineCap="butt"
++        android:pathData="M56.00,196.00 L64.00,204.00" />
++    <path
++        android:strokeColor="#d4a017"
++        android:strokeWidth="2"
++        android:strokeLineCap="butt"
++        android:pathData="M61.50,190.50 L69.50,198.50" />
++    <path
++        android:fillColor="#d4a017"
++        android:pathData="M80.78,179.22 L81.34,180.31 L81.33,181.85 L80.75,183.75 L79.64,185.87 L78.09,188.06 L76.18,190.18 L74.06,192.09 L71.87,193.64 L69.75,194.75 L67.85,195.33 L66.31,195.34 L65.22,194.78 L64.66,193.69 L64.67,192.15 L65.25,190.25 L66.36,188.13 L67.91,185.94 L69.82,183.82 L71.94,181.91 L74.13,180.36 L76.25,179.25 L78.15,178.67 L79.69,178.66 Z" />
++    <path
++        android:fillColor="#0b0f14"
++        android:pathData="M95.54,103.33h6.81v6.81h-6.81z M101.75,103.33h6.81v6.81h-6.81z M151.44,103.33h6.81v6.81h-6.81z M157.65,103.33h6.81v6.81h-6.81z M89.33,109.54h6.81v6.81h-6.81z M95.54,109.54h6.81v6.81h-6.81z M101.75,109.54h6.81v6.81h-6.81z M107.96,109.54h6.81v6.81h-6.81z M145.23,109.54h6.81v6.81h-6.81z M151.44,109.54h6.81v6.81h-6.81z M157.65,109.54h6.81v6.81h-6.81z M163.86,109.54h6.81v6.81h-6.81z M83.12,115.75h6.81v6.81h-6.81z M89.33,115.75h6.81v6.81h-6.81z M95.54,115.75h6.81v6.81h-6.81z M101.75,115.75h6.81v6.81h-6.81z M107.96,115.75h6.81v6.81h-6.81z M114.17,115.75h6.81v6.81h-6.81z M139.02,115.75h6.81v6.81h-6.81z M145.23,115.75h6.81v6.81h-6.81z M151.44,115.75h6.81v6.81h-6.81z M157.65,115.75h6.81v6.81h-6.81z M163.86,115.75h6.81v6.81h-6.81z M170.07,115.75h6.81v6.81h-6.81z M83.12,121.96h6.81v6.81h-6.81z M89.33,121.96h6.81v6.81h-6.81z M95.54,121.96h6.81v6.81h-6.81z M101.75,121.96h6.81v6.81h-6.81z M107.96,121.96h6.81v6.81h-6.81z M114.17,121.96h6.81v6.81h-6.81z M139.02,121.96h6.81v6.81h-6.81z M145.23,121.96h6.81v6.81h-6.81z M151.44,121.96h6.81v6.81h-6.81z M157.65,121.96h6.81v6.81h-6.81z M163.86,121.96h6.81v6.81h-6.81z M170.07,121.96h6.81v6.81h-6.81z M83.12,128.17h6.81v6.81h-6.81z M89.33,128.17h6.81v6.81h-6.81z M95.54,128.17h6.81v6.81h-6.81z M101.75,128.17h6.81v6.81h-6.81z M107.96,128.17h6.81v6.81h-6.81z M114.17,128.17h6.81v6.81h-6.81z M120.38,128.17h6.81v6.81h-6.81z M126.59,128.17h6.81v6.81h-6.81z M132.81,128.17h6.81v6.81h-6.81z M139.02,128.17h6.81v6.81h-6.81z M145.23,128.17h6.81v6.81h-6.81z M151.44,128.17h6.81v6.81h-6.81z M157.65,128.17h6.81v6.81h-6.81z M163.86,128.17h6.81v6.81h-6.81z M170.07,128.17h6.81v6.81h-6.81z M89.33,134.38h6.81v6.81h-6.81z M95.54,134.38h6.81v6.81h-6.81z M101.75,134.38h6.81v6.81h-6.81z M107.96,134.38h6.81v6.81h-6.81z M114.17,134.38h6.81v6.81h-6.81z M120.38,134.38h6.81v6.81h-6.81z M126.59,134.38h6.81v6.81h-6.81z M132.81,134.38h6.81v6.81h-6.81z M139.02,134.38h6.81v6.81h-6.81z M145.23,134.38h6.81v6.81h-6.81z M151.44,134.38h6.81v6.81h-6.81z M157.65,134.38h6.81v6.81h-6.81z M163.86,134.38h6.81v6.81h-6.81z M83.12,140.59h6.81v6.81h-6.81z M89.33,140.59h6.81v6.81h-6.81z M95.54,140.59h6.81v6.81h-6.81z M101.75,140.59h6.81v6.81h-6.81z M107.96,140.59h6.81v6.81h-6.81z M114.17,140.59h6.81v6.81h-6.81z M120.38,140.59h6.81v6.81h-6.81z M126.59,140.59h6.81v6.81h-6.81z M132.81,140.59h6.81v6.81h-6.81z M139.02,140.59h6.81v6.81h-6.81z M145.23,140.59h6.81v6.81h-6.81z M151.44,140.59h6.81v6.81h-6.81z M157.65,140.59h6.81v6.81h-6.81z M163.86,140.59h6.81v6.81h-6.81z M170.07,140.59h6.81v6.81h-6.81z M83.12,146.81h6.81v6.81h-6.81z M89.33,146.81h6.81v6.81h-6.81z M95.54,146.81h6.81v6.81h-6.81z M101.75,146.81h6.81v6.81h-6.81z M107.96,146.81h6.81v6.81h-6.81z M114.17,146.81h6.81v6.81h-6.81z M120.38,146.81h6.81v6.81h-6.81z M126.59,146.81h6.81v6.81h-6.81z M132.81,146.81h6.81v6.81h-6.81z M139.02,146.81h6.81v6.81h-6.81z M145.23,146.81h6.81v6.81h-6.81z M151.44,146.81h6.81v6.81h-6.81z M157.65,146.81h6.81v6.81h-6.81z M163.86,146.81h6.81v6.81h-6.81z M170.07,146.81h6.81v6.81h-6.81z M76.91,153.02h6.81v6.81h-6.81z M83.12,153.02h6.81v6.81h-6.81z M89.33,153.02h6.81v6.81h-6.81z M95.54,153.02h6.81v6.81h-6.81z M101.75,153.02h6.81v6.81h-6.81z M107.96,153.02h6.81v6.81h-6.81z M114.17,153.02h6.81v6.81h-6.81z M120.38,153.02h6.81v6.81h-6.81z M126.59,153.02h6.81v6.81h-6.81z M132.81,153.02h6.81v6.81h-6.81z M139.02,153.02h6.81v6.81h-6.81z M145.23,153.02h6.81v6.81h-6.81z M151.44,153.02h6.81v6.81h-6.81z M157.65,153.02h6.81v6.81h-6.81z M163.86,153.02h6.81v6.81h-6.81z M170.07,153.02h6.81v6.81h-6.81z M176.28,153.02h6.81v6.81h-6.81z M76.91,159.23h6.81v6.81h-6.81z M83.12,159.23h6.81v6.81h-6.81z M89.33,159.23h6.81v6.81h-6.81z M95.54,159.23h6.81v6.81h-6.81z M101.75,159.23h6.81v6.81h-6.81z M107.96,159.23h6.81v6.81h-6.81z M114.17,159.23h6.81v6.81h-6.81z M120.38,159.23h6.81v6.81h-6.81z M126.59,159.23h6.81v6.81h-6.81z M132.81,159.23h6.81v6.81h-6.81z M139.02,159.23h6.81v6.81h-6.81z M145.23,159.23h6.81v6.81h-6.81z M151.44,159.23h6.81v6.81h-6.81z M157.65,159.23h6.81v6.81h-6.81z M163.86,159.23h6.81v6.81h-6.81z M170.07,159.23h6.81v6.81h-6.81z M176.28,159.23h6.81v6.81h-6.81z M83.12,165.44h6.81v6.81h-6.81z M89.33,165.44h6.81v6.81h-6.81z M163.86,165.44h6.81v6.81h-6.81z M170.07,165.44h6.81v6.81h-6.81z M83.12,171.65h6.81v6.81h-6.81z M89.33,171.65h6.81v6.81h-6.81z M95.54,171.65h6.81v6.81h-6.81z M101.75,171.65h6.81v6.81h-6.81z M107.96,171.65h6.81v6.81h-6.81z M114.17,171.65h6.81v6.81h-6.81z M120.38,171.65h6.81v6.81h-6.81z M126.59,171.65h6.81v6.81h-6.81z M132.81,171.65h6.81v6.81h-6.81z M139.02,171.65h6.81v6.81h-6.81z M145.23,171.65h6.81v6.81h-6.81z M151.44,171.65h6.81v6.81h-6.81z M157.65,171.65h6.81v6.81h-6.81z M163.86,171.65h6.81v6.81h-6.81z M170.07,171.65h6.81v6.81h-6.81z M89.33,177.86h6.81v6.81h-6.81z M95.54,177.86h6.81v6.81h-6.81z M101.75,177.86h6.81v6.81h-6.81z M107.96,177.86h6.81v6.81h-6.81z M114.17,177.86h6.81v6.81h-6.81z M120.38,177.86h6.81v6.81h-6.81z M126.59,177.86h6.81v6.81h-6.81z M132.81,177.86h6.81v6.81h-6.81z M139.02,177.86h6.81v6.81h-6.81z M145.23,177.86h6.81v6.81h-6.81z M151.44,177.86h6.81v6.81h-6.81z M157.65,177.86h6.81v6.81h-6.81z M163.86,177.86h6.81v6.81h-6.81z M95.54,184.07h6.81v6.81h-6.81z M101.75,184.07h6.81v6.81h-6.81z M107.96,184.07h6.81v6.81h-6.81z M114.17,184.07h6.81v6.81h-6.81z M120.38,184.07h6.81v6.81h-6.81z M126.59,184.07h6.81v6.81h-6.81z M132.81,184.07h6.81v6.81h-6.81z M139.02,184.07h6.81v6.81h-6.81z M145.23,184.07h6.81v6.81h-6.81z M151.44,184.07h6.81v6.81h-6.81z M157.65,184.07h6.81v6.81h-6.81z M114.17,190.28h6.81v6.81h-6.81z M120.38,190.28h6.81v6.81h-6.81z M126.59,190.28h6.81v6.81h-6.81z M132.81,190.28h6.81v6.81h-6.81z M139.02,190.28h6.81v6.81h-6.81z" />
++    <path
++        android:fillColor="#3ddc84"
++        android:pathData="M96.40,106.70a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M102.70,106.70a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M152.30,106.70a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M158.60,106.70a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M90.20,112.90a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M96.40,112.90a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M102.70,112.90a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M108.90,112.90a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M146.10,112.90a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M152.30,112.90a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M158.60,112.90a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M164.80,112.90a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M84.00,119.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M90.20,119.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z" />
++    <path
++        android:fillColor="#0b0f14"
++        android:pathData="M96.40,119.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M102.70,119.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z" />
++    <path
++        android:fillColor="#3ddc84"
++        android:pathData="M108.90,119.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M115.10,119.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M139.90,119.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M146.10,119.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z" />
++    <path
++        android:fillColor="#0b0f14"
++        android:pathData="M152.30,119.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M158.60,119.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z" />
++    <path
++        android:fillColor="#3ddc84"
++        android:pathData="M164.80,119.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M171.00,119.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M84.00,125.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M90.20,125.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z" />
++    <path
++        android:fillColor="#0b0f14"
++        android:pathData="M96.40,125.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M102.70,125.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z" />
++    <path
++        android:fillColor="#3ddc84"
++        android:pathData="M108.90,125.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M115.10,125.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M139.90,125.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M146.10,125.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z" />
++    <path
++        android:fillColor="#0b0f14"
++        android:pathData="M152.30,125.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M158.60,125.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z" />
++    <path
++        android:fillColor="#3ddc84"
++        android:pathData="M164.80,125.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M171.00,125.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M84.00,131.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M90.20,131.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M96.40,131.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M102.70,131.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M108.90,131.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M115.10,131.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M121.30,131.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M127.50,131.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M133.70,131.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M139.90,131.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M146.10,131.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M152.30,131.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M158.60,131.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M164.80,131.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M171.00,131.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M90.20,137.80a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M96.40,137.80a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M102.70,137.80a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M108.90,137.80a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M115.10,137.80a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M121.30,137.80a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M127.50,137.80a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M133.70,137.80a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M139.90,137.80a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M146.10,137.80a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M152.30,137.80a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M158.60,137.80a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M164.80,137.80a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M84.00,144.00a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M90.20,144.00a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M96.40,144.00a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M102.70,144.00a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M108.90,144.00a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M115.10,144.00a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M121.30,144.00a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M127.50,144.00a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M133.70,144.00a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M139.90,144.00a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M146.10,144.00a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M152.30,144.00a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M158.60,144.00a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M164.80,144.00a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M171.00,144.00a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M84.00,150.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M90.20,150.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M96.40,150.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M102.70,150.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M108.90,150.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M115.10,150.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M121.30,150.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M127.50,150.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M133.70,150.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M139.90,150.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M146.10,150.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M152.30,150.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M158.60,150.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M164.80,150.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M171.00,150.20a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M77.80,156.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M84.00,156.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M90.20,156.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M96.40,156.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M102.70,156.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M108.90,156.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M115.10,156.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M121.30,156.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M127.50,156.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M133.70,156.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M139.90,156.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M146.10,156.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M152.30,156.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M158.60,156.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M164.80,156.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M171.00,156.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M177.20,156.40a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M77.80,162.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M84.00,162.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M90.20,162.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M96.40,162.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M102.70,162.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M108.90,162.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M115.10,162.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M121.30,162.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M127.50,162.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M133.70,162.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M139.90,162.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M146.10,162.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M152.30,162.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M158.60,162.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M164.80,162.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M171.00,162.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M177.20,162.60a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M84.00,168.80a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M90.20,168.80a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M164.80,168.80a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M171.00,168.80a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M84.00,175.10a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M90.20,175.10a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M96.40,175.10a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M102.70,175.10a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M108.90,175.10a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M115.10,175.10a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M121.30,175.10a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M127.50,175.10a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M133.70,175.10a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M139.90,175.10a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M146.10,175.10a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M152.30,175.10a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M158.60,175.10a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M164.80,175.10a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M171.00,175.10a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M90.20,181.30a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M96.40,181.30a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M102.70,181.30a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M108.90,181.30a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M115.10,181.30a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M121.30,181.30a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M127.50,181.30a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M133.70,181.30a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M139.90,181.30a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M146.10,181.30a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M152.30,181.30a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M158.60,181.30a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M164.80,181.30a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M96.40,187.50a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M102.70,187.50a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M108.90,187.50a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M115.10,187.50a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M121.30,187.50a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M127.50,187.50a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M133.70,187.50a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M139.90,187.50a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M146.10,187.50a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M152.30,187.50a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M158.60,187.50a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M115.10,193.70a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M121.30,193.70a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M127.50,193.70a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M133.70,193.70a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z M139.90,193.70a2.50,2.50 0 1,0 5.00,0a2.50,2.50 0 1,0 -5.00,0z" />
++</vector>
+diff --git a/packages/apps/SetupWizard/app/src/main/res/drawable/kaeru_selectable_tile_bg.xml b/packages/apps/SetupWizard/app/src/main/res/drawable/kaeru_selectable_tile_bg.xml
+new file mode 100644
+index 0000000..4b164e8
+--- /dev/null
++++ b/packages/apps/SetupWizard/app/src/main/res/drawable/kaeru_selectable_tile_bg.xml
+@@ -0,0 +1,25 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: Ryū KaeruOS Project
++     SPDX-License-Identifier: Apache-2.0
++-->
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:state_selected="true">
++        <shape android:shape="rectangle">
++            <solid android:color="@color/kaeru_tile_bg_selected" />
++            <stroke
++                android:width="1.5dp"
++                android:color="@color/kaeru_tile_border_selected" />
++            <corners android:radius="@dimen/setup_design_items_group_corner_radius" />
++        </shape>
++    </item>
++    <item>
++        <shape android:shape="rectangle">
++            <solid android:color="@color/kaeru_tile_bg" />
++            <stroke
++                android:width="1dp"
++                android:color="@color/kaeru_tile_border" />
++            <corners android:radius="@dimen/setup_design_items_group_corner_radius" />
++        </shape>
++    </item>
++</selector>
+diff --git a/packages/apps/SetupWizard/app/src/main/res/drawable/logo.xml b/packages/apps/SetupWizard/app/src/main/res/drawable/logo.xml
+index 127dd0c..b823098 100644
+--- a/packages/apps/SetupWizard/app/src/main/res/drawable/logo.xml
++++ b/packages/apps/SetupWizard/app/src/main/res/drawable/logo.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <!--
+-     SPDX-FileCopyrightText: The LineageOS Project
++     SPDX-FileCopyrightText: Ryū KaeruOS Project
+      SPDX-License-Identifier: Apache-2.0
+ -->
+ <vector xmlns:android="http://schemas.android.com/apk/res/android"
+@@ -8,10 +8,7 @@
+     android:height="260dp"
+     android:viewportWidth="512"
+     android:viewportHeight="260">
+-
+     <path
+         android:fillColor="@color/lineage_accent"
+-        android:pathData="M416,128a39.92,39.92,0,0,0-31.11,14.87l-1.5-.6A294.79,294.79,0,0,0,336,128.14s0-.09,0-.14a80,80,0,1,0-160,0s0,.09,0,.13l-1.72
+-.38 a293.48,293.48,0,0,0-45.67,13.76l-1.5 .6
+-a40,40,0,1,0,7.39,14.28h0a277.33,277.33,0,0,1,43.1-13,80,80,0,0,0,156.73,0,277.3,277.3,0,0,1,43.11,13h0A40,40,0,1,0,416,128ZM96,192a24,24,0,1,1,24-24A24,24,0,0,1,96,192Zm160,0a64,64,0,1,1,64-64A64.07,64.07,0,0,1,256,192Zm160,0a24,24,0,1,1,24-24A24,24,0,0,1,416,192ZM288,128a32,32,0,1,1-32-32A32,32,0,0,1,288,128Z" />
++        android:pathData="M164.28,160.75a1.84,1.84 0 1,0 3.68,0a1.84,1.84 0 1,0 -3.68,0z M162.34,155.23a1.93,1.93 0 1,0 3.86,0a1.93,1.93 0 1,0 -3.86,0z M160.78,149.62a2.02,2.02 0 1,0 4.05,0a2.02,2.02 0 1,0 -4.05,0z M159.49,143.92a2.12,2.12 0 1,0 4.23,0a2.12,2.12 0 1,0 -4.23,0z M158.66,138.12a2.21,2.21 0 1,0 4.42,0a2.21,2.21 0 1,0 -4.42,0z M158.02,132.32a2.39,2.39 0 1,0 4.78,0a2.39,2.39 0 1,0 -4.78,0z M157.84,126.53a2.48,2.48 0 1,0 4.97,0a2.48,2.48 0 1,0 -4.97,0z M158.02,120.73a2.58,2.58 0 1,0 5.15,0a2.58,2.58 0 1,0 -5.15,0z M158.57,114.94a2.67,2.67 0 1,0 5.34,0a2.67,2.67 0 1,0 -5.34,0z M159.40,109.14a2.76,2.76 0 1,0 5.52,0a2.76,2.76 0 1,0 -5.52,0z M160.69,103.53a2.85,2.85 0 1,0 5.70,0a2.85,2.85 0 1,0 -5.70,0z M162.25,97.92a2.94,2.94 0 1,0 5.89,0a2.94,2.94 0 1,0 -5.89,0z M164.09,92.49a3.04,3.04 0 1,0 6.07,0a3.04,3.04 0 1,0 -6.07,0z M166.39,87.15a3.13,3.13 0 1,0 6.26,0a3.13,3.13 0 1,0 -6.26,0z M168.88,82.00a3.22,3.22 0 1,0 6.44,0a3.22,3.22 0 1,0 -6.44,0z M171.73,76.94a3.31,3.31 0 1,0 6.62,0a3.31,3.31 0 1,0 -6.62,0z M174.86,72.16a3.50,3.50 0 1,0 6.99,0a3.50,3.50 0 1,0 -6.99,0z M178.26,67.46a3.59,3.59 0 1,0 7.18,0a3.59,3.59 0 1,0 -7.18,0z M182.03,63.14a3.68,3.68 0 1,0 7.36,0a3.68,3.68 0 1,0 -7.36,0z M185.99,59.00a3.77,3.77 0 1,0 7.54,0a3.77,3.77 0 1,0 -7.54,0z M190.22,55.04a3.86,3.86 0 1,0 7.73,0a3.86,3.86 0 1,0 -7.73,0z M194.64,51.46a3.96,3.96 0 1,0 7.91,0a3.96,3.96 0 1,0 -7.91,0z M199.33,48.05a4.05,4.05 0 1,0 8.10,0a4.05,4.05 0 1,0 -8.10,0z M204.20,45.02a4.14,4.14 0 1,0 8.28,0a4.14,4.14 0 1,0 -8.28,0z M209.26,42.26a4.23,4.23 0 1,0 8.46,0a4.23,4.23 0 1,0 -8.46,0z M214.42,39.86a4.32,4.32 0 1,0 8.65,0a4.32,4.32 0 1,0 -8.65,0z M219.75,37.75a4.42,4.42 0 1,0 8.83,0a4.42,4.42 0 1,0 -8.83,0z M225.18,36.00a4.51,4.51 0 1,0 9.02,0a4.51,4.51 0 1,0 -9.02,0z M230.70,34.62a4.60,4.60 0 1,0 9.20,0a4.60,4.60 0 1,0 -9.20,0z M236.40,33.52a4.69,4.69 0 1,0 9.38,0a4.69,4.69 0 1,0 -9.38,0z M242.11,32.78a4.69,4.69 0 1,0 9.38,0a4.69,4.69 0 1,0 -9.38,0z M247.81,32.41a4.78,4.78 0 1,0 9.57,0a4.78,4.78 0 1,0 -9.57,0z M253.61,32.32a4.88,4.88 0 1,0 9.75,0a4.88,4.88 0 1,0 -9.75,0z M259.31,32.69a4.97,4.97 0 1,0 9.94,0a4.97,4.97 0 1,0 -9.94,0z M264.92,33.33a5.06,5.06 0 1,0 10.12,0a5.06,5.06 0 1,0 -10.12,0z M270.63,34.34a5.15,5.15 0 1,0 10.30,0a5.15,5.15 0 1,0 -10.30,0z M276.15,35.72a5.24,5.24 0 1,0 10.49,0a5.24,5.24 0 1,0 -10.49,0z M281.58,37.47a5.34,5.34 0 1,0 10.67,0a5.34,5.34 0 1,0 -10.67,0z M287.10,39.50a5.34,5.34 0 1,0 10.67,0a5.34,5.34 0 1,0 -10.67,0z M292.25,41.89a5.43,5.43 0 1,0 10.86,0a5.43,5.43 0 1,0 -10.86,0z M297.31,44.56a5.52,5.52 0 1,0 11.04,0a5.52,5.52 0 1,0 -11.04,0z M302.28,47.59a5.61,5.61 0 1,0 11.22,0a5.61,5.61 0 1,0 -11.22,0z M307.06,50.90a5.61,5.61 0 1,0 11.22,0a5.61,5.61 0 1,0 -11.22,0z M311.48,54.49a5.70,5.70 0 1,0 11.41,0a5.70,5.70 0 1,0 -11.41,0z M315.80,58.36a5.80,5.80 0 1,0 11.59,0a5.80,5.80 0 1,0 -11.59,0z M319.76,62.40a5.89,5.89 0 1,0 11.78,0a5.89,5.89 0 1,0 -11.78,0z M323.62,66.82a5.89,5.89 0 1,0 11.78,0a5.89,5.89 0 1,0 -11.78,0z M327.12,71.33a5.98,5.98 0 1,0 11.96,0a5.98,5.98 0 1,0 -11.96,0z M330.34,76.11a6.07,6.07 0 1,0 12.14,0a6.07,6.07 0 1,0 -12.14,0z M333.37,81.17a6.07,6.07 0 1,0 12.14,0a6.07,6.07 0 1,0 -12.14,0z M335.95,86.32a6.16,6.16 0 1,0 12.33,0a6.16,6.16 0 1,0 -12.33,0z M338.34,91.57a6.16,6.16 0 1,0 12.33,0a6.16,6.16 0 1,0 -12.33,0z M340.27,97.09a6.26,6.26 0 1,0 12.51,0a6.26,6.26 0 1,0 -12.51,0z M342.02,102.61a6.26,6.26 0 1,0 12.51,0a6.26,6.26 0 1,0 -12.51,0z M343.31,108.22a6.35,6.35 0 1,0 12.70,0a6.35,6.35 0 1,0 -12.70,0z M344.32,114.02a6.35,6.35 0 1,0 12.70,0a6.35,6.35 0 1,0 -12.70,0z M344.87,119.72a6.44,6.44 0 1,0 12.88,0a6.44,6.44 0 1,0 -12.88,0z M345.24,125.52a6.44,6.44 0 1,0 12.88,0a6.44,6.44 0 1,0 -12.88,0z M345.06,131.40a6.53,6.53 0 1,0 13.06,0a6.53,6.53 0 1,0 -13.06,0z M344.69,137.20a6.53,6.53 0 1,0 13.06,0a6.53,6.53 0 1,0 -13.06,0z M343.86,142.90a6.62,6.62 0 1,0 13.25,0a6.62,6.62 0 1,0 -13.25,0z M342.76,148.70a6.62,6.62 0 1,0 13.25,0a6.62,6.62 0 1,0 -13.25,0z M341.38,154.31a6.62,6.62 0 1,0 13.25,0a6.62,6.62 0 1,0 -13.25,0z M339.54,159.83a6.72,6.72 0 1,0 13.43,0a6.72,6.72 0 1,0 -13.43,0z M337.42,165.26a6.72,6.72 0 1,0 13.43,0a6.72,6.72 0 1,0 -13.43,0z M335.03,170.50a6.72,6.72 0 1,0 13.43,0a6.72,6.72 0 1,0 -13.43,0z M332.18,175.66a6.81,6.81 0 1,0 13.62,0a6.81,6.81 0 1,0 -13.62,0z M329.14,180.62a6.81,6.81 0 1,0 13.62,0a6.81,6.81 0 1,0 -13.62,0z M325.74,185.41a6.81,6.81 0 1,0 13.62,0a6.81,6.81 0 1,0 -13.62,0z M322.15,189.92a6.81,6.81 0 1,0 13.62,0a6.81,6.81 0 1,0 -13.62,0z M318.19,194.24a6.81,6.81 0 1,0 13.62,0a6.81,6.81 0 1,0 -13.62,0z M313.96,198.29a6.90,6.90 0 1,0 13.80,0a6.90,6.90 0 1,0 -13.80,0z M309.64,202.15a6.90,6.90 0 1,0 13.80,0a6.90,6.90 0 1,0 -13.80,0z M304.94,205.65a6.90,6.90 0 1,0 13.80,0a6.90,6.90 0 1,0 -13.80,0z M300.16,208.96a6.90,6.90 0 1,0 13.80,0a6.90,6.90 0 1,0 -13.80,0z M295.10,211.90a6.90,6.90 0 1,0 13.80,0a6.90,6.90 0 1,0 -13.80,0z M289.95,214.48a6.90,6.90 0 1,0 13.80,0a6.90,6.90 0 1,0 -13.80,0z M284.61,216.87a6.90,6.90 0 1,0 13.80,0a6.90,6.90 0 1,0 -13.80,0z M279.18,218.80a6.90,6.90 0 1,0 13.80,0a6.90,6.90 0 1,0 -13.80,0z M273.57,220.46a6.90,6.90 0 1,0 13.80,0a6.90,6.90 0 1,0 -13.80,0z M267.96,221.84a6.90,6.90 0 1,0 13.80,0a6.90,6.90 0 1,0 -13.80,0z M262.16,222.76a6.90,6.90 0 1,0 13.80,0a6.90,6.90 0 1,0 -13.80,0z M254.90,223.40a8.37,8.37 0 1,0 16.74,0a8.37,8.37 0 1,0 -16.74,0z M249.84,223.68a7.64,7.64 0 1,0 15.27,0a7.64,7.64 0 1,0 -15.27,0z M244.78,223.59a6.90,6.90 0 1,0 13.80,0a6.90,6.90 0 1,0 -13.80,0z M239.72,223.13a6.16,6.16 0 1,0 12.33,0a6.16,6.16 0 1,0 -12.33,0z M234.56,222.39a5.52,5.52 0 1,0 11.04,0a5.52,5.52 0 1,0 -11.04,0z M229.60,221.20a4.78,4.78 0 1,0 9.57,0a4.78,4.78 0 1,0 -9.57,0z M224.72,219.72a4.05,4.05 0 1,0 8.10,0a4.05,4.05 0 1,0 -8.10,0z M219.94,217.88a3.31,3.31 0 1,0 6.62,0a3.31,3.31 0 1,0 -6.62,0z M163.45,96.26 L158.30,88.90 L167.13,87.15 Z M176.79,69.76 L174.12,61.21 L183.04,62.13 Z M197.58,48.33 L197.58,39.31 L205.86,42.90 Z M223.98,34.07 L226.74,25.51 L233.55,31.31 Z M253.52,28.36 L258.76,21.00 L263.54,28.64 Z M283.60,31.86 L290.78,26.34 L293.08,35.08 Z M311.29,44.19 L319.76,41.15 L319.39,50.17 Z M334.11,64.43 L343.12,64.06 L340.09,72.52 Z M349.84,90.56 L358.58,92.95 L353.06,100.12 Z M356.92,120.36 L364.56,125.24 L357.20,130.48 Z M354.81,151.00 L360.60,157.90 L351.96,160.75 Z M343.49,179.52 L346.99,187.89 L337.88,187.98 Z M324.08,203.44 L324.91,212.46 L316.26,209.88 Z M298.41,220.37 L296.48,229.20 L289.03,224.14 Z M229.96,210.62 L197.03,203.81 L189.94,207.03 L197.21,213.74 L191.78,217.61 L222.97,228.65 Z M222.79,208.87 L237.32,201.69 L215.89,206.20 Z M225.09,106.56a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M230.88,106.56a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M276.52,106.56a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M282.31,106.56a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M219.38,112.27a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M225.09,112.27a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M230.88,112.27a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M236.59,112.27a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M270.81,112.27a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M276.52,112.27a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M282.31,112.27a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M288.02,112.27a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M213.68,118.06a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M219.38,118.06a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M236.59,118.06a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M242.29,118.06a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M265.11,118.06a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M270.81,118.06a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M288.02,118.06a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M293.72,118.06a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M213.68,123.77a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M219.38,123.77a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M236.59,123.77a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M242.29,123.77a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M265.11,123.77a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M270.81,123.77a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M288.02,123.77a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M293.72,123.77a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M213.68,129.47a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M219.38,129.47a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M225.09,129.47a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M230.88,129.47a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M236.59,129.47a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M242.29,129.47a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M248.00,129.47a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M253.70,129.47a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M259.40,129.47a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M265.11,129.47a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M270.81,129.47a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M276.52,129.47a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M282.31,129.47a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M288.02,129.47a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M293.72,129.47a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M219.38,135.18a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M225.09,135.18a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M230.88,135.18a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M236.59,135.18a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M242.29,135.18a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M248.00,135.18a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M253.70,135.18a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M259.40,135.18a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M265.11,135.18a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M270.81,135.18a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M276.52,135.18a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M282.31,135.18a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M288.02,135.18a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M213.68,140.88a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M219.38,140.88a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M225.09,140.88a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M230.88,140.88a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M236.59,140.88a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M242.29,140.88a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M248.00,140.88a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M253.70,140.88a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M259.40,140.88a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M265.11,140.88a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M270.81,140.88a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M276.52,140.88a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M282.31,140.88a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M288.02,140.88a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M293.72,140.88a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M213.68,146.58a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M219.38,146.58a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M225.09,146.58a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M230.88,146.58a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M236.59,146.58a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M242.29,146.58a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M248.00,146.58a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M253.70,146.58a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M259.40,146.58a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M265.11,146.58a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M270.81,146.58a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M276.52,146.58a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M282.31,146.58a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M288.02,146.58a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M293.72,146.58a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M207.98,152.29a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M213.68,152.29a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M219.38,152.29a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M225.09,152.29a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M230.88,152.29a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M236.59,152.29a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M242.29,152.29a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M248.00,152.29a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M253.70,152.29a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M259.40,152.29a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M265.11,152.29a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M270.81,152.29a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M276.52,152.29a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M282.31,152.29a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M288.02,152.29a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M293.72,152.29a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M299.42,152.29a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M207.98,157.99a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M213.68,157.99a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M219.38,157.99a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M225.09,157.99a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M230.88,157.99a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M236.59,157.99a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M242.29,157.99a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M248.00,157.99a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M253.70,157.99a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M259.40,157.99a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M265.11,157.99a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M270.81,157.99a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M276.52,157.99a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M282.31,157.99a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M288.02,157.99a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M293.72,157.99a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M299.42,157.99a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M213.68,163.70a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M219.38,163.70a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M288.02,163.70a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M293.72,163.70a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M213.68,169.49a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M219.38,169.49a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M225.09,169.49a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M230.88,169.49a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M236.59,169.49a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M242.29,169.49a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M248.00,169.49a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M253.70,169.49a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M259.40,169.49a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M265.11,169.49a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M270.81,169.49a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M276.52,169.49a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M282.31,169.49a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M288.02,169.49a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M293.72,169.49a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M219.38,175.20a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M225.09,175.20a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M230.88,175.20a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M236.59,175.20a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M242.29,175.20a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M248.00,175.20a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M253.70,175.20a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M259.40,175.20a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M265.11,175.20a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M270.81,175.20a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M276.52,175.20a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M282.31,175.20a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M288.02,175.20a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M225.09,180.90a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M230.88,180.90a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M236.59,180.90a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M242.29,180.90a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M248.00,180.90a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M253.70,180.90a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M259.40,180.90a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M265.11,180.90a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M270.81,180.90a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M276.52,180.90a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M282.31,180.90a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M242.29,186.60a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M248.00,186.60a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M253.70,186.60a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M259.40,186.60a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z M265.11,186.60a2.30,2.30 0 1,0 4.60,0a2.30,2.30 0 1,0 -4.60,0z" />
+ </vector>
+diff --git a/packages/apps/SetupWizard/app/src/main/res/drawable/setup_item_card_background.xml b/packages/apps/SetupWizard/app/src/main/res/drawable/setup_item_card_background.xml
+index 037ef59..208c117 100644
+--- a/packages/apps/SetupWizard/app/src/main/res/drawable/setup_item_card_background.xml
++++ b/packages/apps/SetupWizard/app/src/main/res/drawable/setup_item_card_background.xml
+@@ -1,12 +1,17 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <!--
+      SPDX-FileCopyrightText: The LineageOS Project
++     SPDX-FileCopyrightText: Ryū KaeruOS Project
+      SPDX-License-Identifier: Apache-2.0
+ -->
+ <shape xmlns:android="http://schemas.android.com/apk/res/android"
+     android:shape="rectangle">
+ 
+-    <solid android:color="?attr/colorSurfaceBright" />
++    <solid android:color="@color/kaeru_tile_bg" />
++
++    <stroke
++        android:width="1dp"
++        android:color="@color/kaeru_tile_border" />
+ 
+     <corners android:radius="@dimen/setup_design_items_group_corner_radius" />
+ </shape>
+diff --git a/packages/apps/SetupWizard/app/src/main/res/layout-w600dp/welcome_activity.xml b/packages/apps/SetupWizard/app/src/main/res/layout-w600dp/welcome_activity.xml
+index 946b94d..44a22b1 100644
+--- a/packages/apps/SetupWizard/app/src/main/res/layout-w600dp/welcome_activity.xml
++++ b/packages/apps/SetupWizard/app/src/main/res/layout-w600dp/welcome_activity.xml
+@@ -38,14 +38,32 @@
+                 android:layout_weight="1"
+                 android:orientation="vertical">
+ 
+-                <com.google.android.setupdesign.view.SudLottieAnimationView
++                <ImageView
+                     android:id="@+id/brand_logo"
++                    android:layout_width="200dp"
++                    android:layout_height="156dp"
++                    android:layout_marginBottom="16dp"
++                    android:background="#07090D"
++                    android:contentDescription="@string/os_name"
++                    android:scaleType="fitCenter"
++                    android:src="@drawable/kaeru_emblem" />
++
++                <TextView
++                    android:id="@+id/welcome_device_badge"
+                     android:layout_width="wrap_content"
+-                    android:layout_height="@dimen/welcome_wide_logo_height"
+-                    android:adjustViewBounds="true"
+-                    app:lottie_autoPlay="true"
+-                    app:lottie_loop="true"
+-                    app:lottie_rawRes="@raw/lottie_welcome" />
++                    android:layout_height="wrap_content"
++                    android:layout_marginBottom="8dp"
++                    android:background="@drawable/kaeru_credit_badge_bg"
++                    android:letterSpacing="0.06"
++                    android:paddingStart="12dp"
++                    android:paddingTop="4dp"
++                    android:paddingEnd="12dp"
++                    android:paddingBottom="4dp"
++                    android:text="@string/welcome_device_badge_fallback"
++                    android:textAllCaps="true"
++                    android:textColor="@color/kaeru_emerald"
++                    android:textSize="11sp"
++                    android:textStyle="bold" />
+ 
+                 <TextView
+                     android:id="@+id/welcome_title"
+@@ -54,7 +72,17 @@
+                     android:layout_height="wrap_content"
+                     android:hyphenationFrequency="none"
+                     android:includeFontPadding="false"
+-                    android:paddingBottom="0dp" />
++                    android:paddingBottom="4dp" />
++
++                <TextView
++                    android:id="@+id/welcome_tagline"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:letterSpacing="0.04"
++                    android:text="@string/welcome_tagline"
++                    android:textColor="@color/kaeru_credit_lineage"
++                    android:textSize="14sp"
++                    android:textStyle="bold" />
+             </LinearLayout>
+ 
+             <com.google.android.material.button.MaterialButton
+diff --git a/packages/apps/SetupWizard/app/src/main/res/layout/kaeru_credits_activity.xml b/packages/apps/SetupWizard/app/src/main/res/layout/kaeru_credits_activity.xml
+new file mode 100644
+index 0000000..b19c64f
+--- /dev/null
++++ b/packages/apps/SetupWizard/app/src/main/res/layout/kaeru_credits_activity.xml
+@@ -0,0 +1,262 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: Ryū KaeruOS Project
++     SPDX-License-Identifier: Apache-2.0
++-->
++<com.google.android.setupdesign.GlifLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    android:id="@+id/setup_wizard_layout"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent">
++
++    <LinearLayout
++        style="@style/SudContentFrame"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:layout_marginTop="@dimen/base_margin_top"
++        android:orientation="vertical"
++        android:paddingTop="8dp"
++        android:paddingBottom="16dp">
++
++        <!-- Kali Linux -->
++        <LinearLayout
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:background="@drawable/setup_item_card_background"
++            android:orientation="vertical"
++            android:paddingStart="20dp"
++            android:paddingTop="16dp"
++            android:paddingEnd="20dp"
++            android:paddingBottom="16dp">
++
++            <TextView
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:background="@drawable/kaeru_credit_badge_bg"
++                android:letterSpacing="0.08"
++                android:paddingStart="10dp"
++                android:paddingTop="3dp"
++                android:paddingEnd="10dp"
++                android:paddingBottom="3dp"
++                android:text="@string/kaeru_credit_kali_tag"
++                android:textAllCaps="true"
++                android:textColor="@color/kaeru_credit_kali"
++                android:textSize="11sp"
++                android:textStyle="bold" />
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="8dp"
++                android:text="@string/kaeru_credit_kali_name"
++                android:textAppearance="?attr/textAppearanceTitleMedium"
++                android:textColor="?android:textColorPrimary"
++                android:textStyle="bold" />
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="4dp"
++                android:lineSpacingExtra="2dp"
++                android:text="@string/kaeru_credit_kali_desc"
++                android:textAppearance="?attr/textAppearanceBodyMedium"
++                android:textColor="?android:textColorSecondary" />
++        </LinearLayout>
++
++        <!-- BlackArch Linux -->
++        <LinearLayout
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="10dp"
++            android:background="@drawable/setup_item_card_background"
++            android:orientation="vertical"
++            android:paddingStart="20dp"
++            android:paddingTop="16dp"
++            android:paddingEnd="20dp"
++            android:paddingBottom="16dp">
++
++            <TextView
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:background="@drawable/kaeru_credit_badge_bg"
++                android:letterSpacing="0.08"
++                android:paddingStart="10dp"
++                android:paddingTop="3dp"
++                android:paddingEnd="10dp"
++                android:paddingBottom="3dp"
++                android:text="@string/kaeru_credit_blackarch_tag"
++                android:textAllCaps="true"
++                android:textColor="@color/kaeru_credit_blackarch"
++                android:textSize="11sp"
++                android:textStyle="bold" />
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="8dp"
++                android:text="@string/kaeru_credit_blackarch_name"
++                android:textAppearance="?attr/textAppearanceTitleMedium"
++                android:textColor="?android:textColorPrimary"
++                android:textStyle="bold" />
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="4dp"
++                android:lineSpacingExtra="2dp"
++                android:text="@string/kaeru_credit_blackarch_desc"
++                android:textAppearance="?attr/textAppearanceBodyMedium"
++                android:textColor="?android:textColorSecondary" />
++        </LinearLayout>
++
++        <!-- Alpine Linux -->
++        <LinearLayout
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="10dp"
++            android:background="@drawable/setup_item_card_background"
++            android:orientation="vertical"
++            android:paddingStart="20dp"
++            android:paddingTop="16dp"
++            android:paddingEnd="20dp"
++            android:paddingBottom="16dp">
++
++            <TextView
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:background="@drawable/kaeru_credit_badge_bg"
++                android:letterSpacing="0.08"
++                android:paddingStart="10dp"
++                android:paddingTop="3dp"
++                android:paddingEnd="10dp"
++                android:paddingBottom="3dp"
++                android:text="@string/kaeru_credit_alpine_tag"
++                android:textAllCaps="true"
++                android:textColor="@color/kaeru_credit_alpine"
++                android:textSize="11sp"
++                android:textStyle="bold" />
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="8dp"
++                android:text="@string/kaeru_credit_alpine_name"
++                android:textAppearance="?attr/textAppearanceTitleMedium"
++                android:textColor="?android:textColorPrimary"
++                android:textStyle="bold" />
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="4dp"
++                android:lineSpacingExtra="2dp"
++                android:text="@string/kaeru_credit_alpine_desc"
++                android:textAppearance="?attr/textAppearanceBodyMedium"
++                android:textColor="?android:textColorSecondary" />
++        </LinearLayout>
++
++        <!-- Athena OS -->
++        <LinearLayout
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="10dp"
++            android:background="@drawable/setup_item_card_background"
++            android:orientation="vertical"
++            android:paddingStart="20dp"
++            android:paddingTop="16dp"
++            android:paddingEnd="20dp"
++            android:paddingBottom="16dp">
++
++            <TextView
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:background="@drawable/kaeru_credit_badge_bg"
++                android:letterSpacing="0.08"
++                android:paddingStart="10dp"
++                android:paddingTop="3dp"
++                android:paddingEnd="10dp"
++                android:paddingBottom="3dp"
++                android:text="@string/kaeru_credit_athena_tag"
++                android:textAllCaps="true"
++                android:textColor="@color/kaeru_credit_athena"
++                android:textSize="11sp"
++                android:textStyle="bold" />
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="8dp"
++                android:text="@string/kaeru_credit_athena_name"
++                android:textAppearance="?attr/textAppearanceTitleMedium"
++                android:textColor="?android:textColorPrimary"
++                android:textStyle="bold" />
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="4dp"
++                android:lineSpacingExtra="2dp"
++                android:text="@string/kaeru_credit_athena_desc"
++                android:textAppearance="?attr/textAppearanceBodyMedium"
++                android:textColor="?android:textColorSecondary" />
++        </LinearLayout>
++
++        <!-- LineageOS -->
++        <LinearLayout
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="10dp"
++            android:background="@drawable/setup_item_card_background"
++            android:orientation="vertical"
++            android:paddingStart="20dp"
++            android:paddingTop="16dp"
++            android:paddingEnd="20dp"
++            android:paddingBottom="16dp">
++
++            <TextView
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:background="@drawable/kaeru_credit_badge_bg"
++                android:letterSpacing="0.08"
++                android:paddingStart="10dp"
++                android:paddingTop="3dp"
++                android:paddingEnd="10dp"
++                android:paddingBottom="3dp"
++                android:text="@string/kaeru_credit_lineage_tag"
++                android:textAllCaps="true"
++                android:textColor="@color/kaeru_credit_lineage"
++                android:textSize="11sp"
++                android:textStyle="bold" />
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="8dp"
++                android:text="@string/kaeru_credit_lineage_name"
++                android:textAppearance="?attr/textAppearanceTitleMedium"
++                android:textColor="?android:textColorPrimary"
++                android:textStyle="bold" />
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="4dp"
++                android:lineSpacingExtra="2dp"
++                android:text="@string/kaeru_credit_lineage_desc"
++                android:textAppearance="?attr/textAppearanceBodyMedium"
++                android:textColor="?android:textColorSecondary" />
++        </LinearLayout>
++
++        <TextView
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="16dp"
++            android:gravity="center_horizontal"
++            android:lineSpacingExtra="2dp"
++            android:paddingStart="8dp"
++            android:paddingEnd="8dp"
++            android:text="@string/kaeru_credits_footer"
++            android:textAppearance="?attr/textAppearanceBodySmall"
++            android:textColor="?android:textColorSecondary" />
++
++    </LinearLayout>
++</com.google.android.setupdesign.GlifLayout>
+diff --git a/packages/apps/SetupWizard/app/src/main/res/layout/kaeru_defense_activity.xml b/packages/apps/SetupWizard/app/src/main/res/layout/kaeru_defense_activity.xml
+new file mode 100644
+index 0000000..a700c8e
+--- /dev/null
++++ b/packages/apps/SetupWizard/app/src/main/res/layout/kaeru_defense_activity.xml
+@@ -0,0 +1,338 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: Ryū KaeruOS Project
++     SPDX-License-Identifier: Apache-2.0
++-->
++<com.google.android.setupdesign.GlifLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    android:id="@+id/setup_wizard_layout"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent">
++
++    <LinearLayout
++        style="@style/SudContentFrame"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:layout_marginTop="@dimen/base_margin_top"
++        android:orientation="vertical"
++        android:paddingTop="8dp"
++        android:paddingBottom="16dp">
++
++        <!-- Lock-screen USB Data Lockdown -->
++        <LinearLayout
++            android:id="@+id/usb_lockdown_card"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:background="@drawable/setup_item_card_background"
++            android:clickable="true"
++            android:focusable="true"
++            android:gravity="center_vertical"
++            android:orientation="horizontal"
++            android:paddingStart="20dp"
++            android:paddingTop="16dp"
++            android:paddingEnd="16dp"
++            android:paddingBottom="16dp">
++
++            <LinearLayout
++                android:layout_width="0dp"
++                android:layout_height="wrap_content"
++                android:layout_weight="1"
++                android:orientation="vertical"
++                android:paddingEnd="12dp">
++
++                <TextView
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:text="@string/kaeru_defense_usb_title"
++                    android:textAppearance="?attr/textAppearanceTitleMedium"
++                    android:textColor="?android:textColorPrimary"
++                    android:textStyle="bold" />
++
++                <TextView
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:layout_marginTop="4dp"
++                    android:lineSpacingExtra="2dp"
++                    android:text="@string/kaeru_defense_usb_desc"
++                    android:textAppearance="?attr/textAppearanceBodyMedium"
++                    android:textColor="?android:textColorSecondary" />
++            </LinearLayout>
++
++            <com.google.android.material.materialswitch.MaterialSwitch
++                android:id="@+id/usb_lockdown_switch"
++                style="@style/SudExpressiveSwitchBarStyle"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content" />
++        </LinearLayout>
++
++        <!-- Auto-Reboot to BFU -->
++        <LinearLayout
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="10dp"
++            android:background="@drawable/setup_item_card_background"
++            android:orientation="vertical"
++            android:paddingStart="20dp"
++            android:paddingTop="16dp"
++            android:paddingEnd="20dp"
++            android:paddingBottom="16dp">
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:text="@string/kaeru_defense_bfu_title"
++                android:textAppearance="?attr/textAppearanceTitleMedium"
++                android:textColor="?android:textColorPrimary"
++                android:textStyle="bold" />
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="4dp"
++                android:lineSpacingExtra="2dp"
++                android:text="@string/kaeru_defense_bfu_desc"
++                android:textAppearance="?attr/textAppearanceBodyMedium"
++                android:textColor="?android:textColorSecondary" />
++
++            <com.google.android.material.button.MaterialButtonToggleGroup
++                android:id="@+id/bfu_timeout_group"
++                style="@style/Widget.Material3Expressive.MaterialButtonGroup.Connected"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="12dp"
++                app:checkedButton="@+id/bfu_18h"
++                app:selectionRequired="true"
++                app:singleSelection="true">
++
++                <com.google.android.material.button.MaterialButton
++                    android:id="@+id/bfu_off"
++                    style="@style/Widget.Material3Expressive.Button.TonalButton"
++                    android:layout_width="0dp"
++                    android:layout_height="44dp"
++                    android:layout_weight="1"
++                    android:insetLeft="0dp"
++                    android:insetRight="0dp"
++                    android:minWidth="0dp"
++                    android:paddingStart="4dp"
++                    android:paddingEnd="4dp"
++                    android:text="@string/kaeru_bfu_off"
++                    android:textSize="13sp" />
++
++                <com.google.android.material.button.MaterialButton
++                    android:id="@+id/bfu_12h"
++                    style="@style/Widget.Material3Expressive.Button.TonalButton"
++                    android:layout_width="0dp"
++                    android:layout_height="44dp"
++                    android:layout_weight="1"
++                    android:insetLeft="0dp"
++                    android:insetRight="0dp"
++                    android:minWidth="0dp"
++                    android:paddingStart="4dp"
++                    android:paddingEnd="4dp"
++                    android:text="@string/kaeru_bfu_12h"
++                    android:textSize="13sp" />
++
++                <com.google.android.material.button.MaterialButton
++                    android:id="@+id/bfu_18h"
++                    style="@style/Widget.Material3Expressive.Button.TonalButton"
++                    android:layout_width="0dp"
++                    android:layout_height="44dp"
++                    android:layout_weight="1"
++                    android:insetLeft="0dp"
++                    android:insetRight="0dp"
++                    android:minWidth="0dp"
++                    android:paddingStart="4dp"
++                    android:paddingEnd="4dp"
++                    android:text="@string/kaeru_bfu_18h"
++                    android:textSize="13sp" />
++
++                <com.google.android.material.button.MaterialButton
++                    android:id="@+id/bfu_24h"
++                    style="@style/Widget.Material3Expressive.Button.TonalButton"
++                    android:layout_width="0dp"
++                    android:layout_height="44dp"
++                    android:layout_weight="1"
++                    android:insetLeft="0dp"
++                    android:insetRight="0dp"
++                    android:minWidth="0dp"
++                    android:paddingStart="4dp"
++                    android:paddingEnd="4dp"
++                    android:text="@string/kaeru_bfu_24h"
++                    android:textSize="13sp" />
++
++                <com.google.android.material.button.MaterialButton
++                    android:id="@+id/bfu_72h"
++                    style="@style/Widget.Material3Expressive.Button.TonalButton"
++                    android:layout_width="0dp"
++                    android:layout_height="44dp"
++                    android:layout_weight="1"
++                    android:insetLeft="0dp"
++                    android:insetRight="0dp"
++                    android:minWidth="0dp"
++                    android:paddingStart="4dp"
++                    android:paddingEnd="4dp"
++                    android:text="@string/kaeru_bfu_72h"
++                    android:textSize="13sp" />
++            </com.google.android.material.button.MaterialButtonToggleGroup>
++        </LinearLayout>
++
++        <!-- Power-Menu Lockdown -->
++        <LinearLayout
++            android:id="@+id/power_lockdown_card"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="10dp"
++            android:background="@drawable/setup_item_card_background"
++            android:clickable="true"
++            android:focusable="true"
++            android:gravity="center_vertical"
++            android:orientation="horizontal"
++            android:paddingStart="20dp"
++            android:paddingTop="16dp"
++            android:paddingEnd="16dp"
++            android:paddingBottom="16dp">
++
++            <LinearLayout
++                android:layout_width="0dp"
++                android:layout_height="wrap_content"
++                android:layout_weight="1"
++                android:orientation="vertical"
++                android:paddingEnd="12dp">
++
++                <TextView
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:text="@string/kaeru_defense_lockdown_title"
++                    android:textAppearance="?attr/textAppearanceTitleMedium"
++                    android:textColor="?android:textColorPrimary"
++                    android:textStyle="bold" />
++
++                <TextView
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:layout_marginTop="4dp"
++                    android:lineSpacingExtra="2dp"
++                    android:text="@string/kaeru_defense_lockdown_desc"
++                    android:textAppearance="?attr/textAppearanceBodyMedium"
++                    android:textColor="?android:textColorSecondary" />
++            </LinearLayout>
++
++            <com.google.android.material.materialswitch.MaterialSwitch
++                android:id="@+id/power_lockdown_switch"
++                style="@style/SudExpressiveSwitchBarStyle"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content" />
++        </LinearLayout>
++
++        <!-- Disable Silent Wi-Fi / BLE Background Scanning -->
++        <LinearLayout
++            android:id="@+id/bg_scan_card"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="10dp"
++            android:background="@drawable/setup_item_card_background"
++            android:clickable="true"
++            android:focusable="true"
++            android:gravity="center_vertical"
++            android:orientation="horizontal"
++            android:paddingStart="20dp"
++            android:paddingTop="16dp"
++            android:paddingEnd="16dp"
++            android:paddingBottom="16dp">
++
++            <LinearLayout
++                android:layout_width="0dp"
++                android:layout_height="wrap_content"
++                android:layout_weight="1"
++                android:orientation="vertical"
++                android:paddingEnd="12dp">
++
++                <TextView
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:text="@string/kaeru_defense_bg_scan_title"
++                    android:textAppearance="?attr/textAppearanceTitleMedium"
++                    android:textColor="?android:textColorPrimary"
++                    android:textStyle="bold" />
++
++                <TextView
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:layout_marginTop="4dp"
++                    android:lineSpacingExtra="2dp"
++                    android:text="@string/kaeru_defense_bg_scan_desc"
++                    android:textAppearance="?attr/textAppearanceBodyMedium"
++                    android:textColor="?android:textColorSecondary" />
++            </LinearLayout>
++
++            <com.google.android.material.materialswitch.MaterialSwitch
++                android:id="@+id/bg_scan_switch"
++                style="@style/SudExpressiveSwitchBarStyle"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content" />
++        </LinearLayout>
++
++        <!-- Nothing Glyph Matrix Security Cues -->
++        <LinearLayout
++            android:id="@+id/glyph_cues_card"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="10dp"
++            android:background="@drawable/setup_item_card_background"
++            android:orientation="vertical"
++            android:paddingStart="20dp"
++            android:paddingTop="16dp"
++            android:paddingEnd="16dp"
++            android:paddingBottom="16dp">
++
++            <LinearLayout
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:gravity="center_vertical"
++                android:orientation="horizontal">
++
++                <LinearLayout
++                    android:layout_width="0dp"
++                    android:layout_height="wrap_content"
++                    android:layout_weight="1"
++                    android:orientation="vertical"
++                    android:paddingEnd="12dp">
++
++                    <TextView
++                        android:layout_width="match_parent"
++                        android:layout_height="wrap_content"
++                        android:text="@string/kaeru_defense_glyph_title"
++                        android:textAppearance="?attr/textAppearanceTitleMedium"
++                        android:textColor="?android:textColorPrimary"
++                        android:textStyle="bold" />
++
++                    <TextView
++                        android:layout_width="match_parent"
++                        android:layout_height="wrap_content"
++                        android:layout_marginTop="4dp"
++                        android:lineSpacingExtra="2dp"
++                        android:text="@string/kaeru_defense_glyph_desc"
++                        android:textAppearance="?attr/textAppearanceBodyMedium"
++                        android:textColor="?android:textColorSecondary" />
++                </LinearLayout>
++
++                <com.google.android.material.materialswitch.MaterialSwitch
++                    android:id="@+id/glyph_cues_switch"
++                    style="@style/SudExpressiveSwitchBarStyle"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content" />
++            </LinearLayout>
++
++            <com.google.android.material.button.MaterialButton
++                android:id="@+id/glyph_test_button"
++                style="@style/Widget.Material3.Button.OutlinedButton"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="12dp"
++                android:text="@string/kaeru_defense_glyph_test"
++                android:textColor="@color/kaeru_emerald"
++                app:strokeColor="@color/kaeru_emerald" />
++        </LinearLayout>
++
++    </LinearLayout>
++</com.google.android.setupdesign.GlifLayout>
+diff --git a/packages/apps/SetupWizard/app/src/main/res/layout/kaeru_posture_activity.xml b/packages/apps/SetupWizard/app/src/main/res/layout/kaeru_posture_activity.xml
+new file mode 100644
+index 0000000..72d96c4
+--- /dev/null
++++ b/packages/apps/SetupWizard/app/src/main/res/layout/kaeru_posture_activity.xml
+@@ -0,0 +1,369 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++     SPDX-FileCopyrightText: Ryū KaeruOS Project
++     SPDX-License-Identifier: Apache-2.0
++-->
++<com.google.android.setupdesign.GlifLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    android:id="@+id/setup_wizard_layout"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent">
++
++    <LinearLayout
++        style="@style/SudContentFrame"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:layout_marginTop="@dimen/base_margin_top"
++        android:orientation="vertical"
++        android:paddingTop="8dp"
++        android:paddingBottom="16dp">
++
++        <!-- OPS (Default) -->
++        <LinearLayout
++            android:id="@+id/posture_ops"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:background="@drawable/kaeru_selectable_tile_bg"
++            android:clickable="true"
++            android:focusable="true"
++            android:orientation="vertical"
++            android:paddingStart="20dp"
++            android:paddingTop="16dp"
++            android:paddingEnd="20dp"
++            android:paddingBottom="16dp">
++
++            <LinearLayout
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:gravity="center_vertical"
++                android:orientation="horizontal">
++
++                <TextView
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:background="@drawable/kaeru_credit_badge_bg"
++                    android:letterSpacing="0.08"
++                    android:paddingStart="10dp"
++                    android:paddingTop="3dp"
++                    android:paddingEnd="10dp"
++                    android:paddingBottom="3dp"
++                    android:text="@string/kaeru_posture_ops_tag"
++                    android:textAllCaps="true"
++                    android:textColor="@color/kaeru_credit_lineage"
++                    android:textSize="11sp"
++                    android:textStyle="bold" />
++
++                <Space
++                    android:layout_width="0dp"
++                    android:layout_height="1dp"
++                    android:layout_weight="1" />
++
++                <ImageView
++                    android:id="@+id/posture_ops_check"
++                    android:layout_width="20dp"
++                    android:layout_height="20dp"
++                    android:contentDescription="@null"
++                    android:src="@drawable/ic_check"
++                    android:tint="@color/kaeru_emerald" />
++            </LinearLayout>
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="8dp"
++                android:text="@string/kaeru_posture_ops_title"
++                android:textAppearance="?attr/textAppearanceTitleMedium"
++                android:textColor="?android:textColorPrimary"
++                android:textStyle="bold" />
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="4dp"
++                android:lineSpacingExtra="2dp"
++                android:text="@string/kaeru_posture_ops_desc"
++                android:textAppearance="?attr/textAppearanceBodyMedium"
++                android:textColor="?android:textColorSecondary" />
++        </LinearLayout>
++
++        <!-- HARDENED -->
++        <LinearLayout
++            android:id="@+id/posture_hardened"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="10dp"
++            android:background="@drawable/kaeru_selectable_tile_bg"
++            android:clickable="true"
++            android:focusable="true"
++            android:orientation="vertical"
++            android:paddingStart="20dp"
++            android:paddingTop="16dp"
++            android:paddingEnd="20dp"
++            android:paddingBottom="16dp">
++
++            <LinearLayout
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:gravity="center_vertical"
++                android:orientation="horizontal">
++
++                <TextView
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:background="@drawable/kaeru_credit_badge_bg"
++                    android:letterSpacing="0.08"
++                    android:paddingStart="10dp"
++                    android:paddingTop="3dp"
++                    android:paddingEnd="10dp"
++                    android:paddingBottom="3dp"
++                    android:text="@string/kaeru_posture_hardened_tag"
++                    android:textAllCaps="true"
++                    android:textColor="@color/kaeru_credit_kali"
++                    android:textSize="11sp"
++                    android:textStyle="bold" />
++
++                <Space
++                    android:layout_width="0dp"
++                    android:layout_height="1dp"
++                    android:layout_weight="1" />
++
++                <ImageView
++                    android:id="@+id/posture_hardened_check"
++                    android:layout_width="20dp"
++                    android:layout_height="20dp"
++                    android:contentDescription="@null"
++                    android:src="@drawable/ic_check"
++                    android:tint="@color/kaeru_emerald"
++                    android:visibility="invisible" />
++            </LinearLayout>
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="8dp"
++                android:text="@string/kaeru_posture_hardened_title"
++                android:textAppearance="?attr/textAppearanceTitleMedium"
++                android:textColor="?android:textColorPrimary"
++                android:textStyle="bold" />
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="4dp"
++                android:lineSpacingExtra="2dp"
++                android:text="@string/kaeru_posture_hardened_desc"
++                android:textAppearance="?attr/textAppearanceBodyMedium"
++                android:textColor="?android:textColorSecondary" />
++        </LinearLayout>
++
++        <!-- DARK / GHOST -->
++        <LinearLayout
++            android:id="@+id/posture_dark"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="10dp"
++            android:background="@drawable/kaeru_selectable_tile_bg"
++            android:clickable="true"
++            android:focusable="true"
++            android:orientation="vertical"
++            android:paddingStart="20dp"
++            android:paddingTop="16dp"
++            android:paddingEnd="20dp"
++            android:paddingBottom="16dp">
++
++            <LinearLayout
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:gravity="center_vertical"
++                android:orientation="horizontal">
++
++                <TextView
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:background="@drawable/kaeru_credit_badge_bg"
++                    android:letterSpacing="0.08"
++                    android:paddingStart="10dp"
++                    android:paddingTop="3dp"
++                    android:paddingEnd="10dp"
++                    android:paddingBottom="3dp"
++                    android:text="@string/kaeru_posture_dark_tag"
++                    android:textAllCaps="true"
++                    android:textColor="@color/kaeru_credit_athena"
++                    android:textSize="11sp"
++                    android:textStyle="bold" />
++
++                <Space
++                    android:layout_width="0dp"
++                    android:layout_height="1dp"
++                    android:layout_weight="1" />
++
++                <ImageView
++                    android:id="@+id/posture_dark_check"
++                    android:layout_width="20dp"
++                    android:layout_height="20dp"
++                    android:contentDescription="@null"
++                    android:src="@drawable/ic_check"
++                    android:tint="@color/kaeru_emerald"
++                    android:visibility="invisible" />
++            </LinearLayout>
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="8dp"
++                android:text="@string/kaeru_posture_dark_title"
++                android:textAppearance="?attr/textAppearanceTitleMedium"
++                android:textColor="?android:textColorPrimary"
++                android:textStyle="bold" />
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="4dp"
++                android:lineSpacingExtra="2dp"
++                android:text="@string/kaeru_posture_dark_desc"
++                android:textAppearance="?attr/textAppearanceBodyMedium"
++                android:textColor="?android:textColorSecondary" />
++        </LinearLayout>
++
++        <!-- LAB -->
++        <LinearLayout
++            android:id="@+id/posture_lab"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="10dp"
++            android:background="@drawable/kaeru_selectable_tile_bg"
++            android:clickable="true"
++            android:focusable="true"
++            android:orientation="vertical"
++            android:paddingStart="20dp"
++            android:paddingTop="16dp"
++            android:paddingEnd="20dp"
++            android:paddingBottom="16dp">
++
++            <LinearLayout
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:gravity="center_vertical"
++                android:orientation="horizontal">
++
++                <TextView
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:background="@drawable/kaeru_credit_badge_bg"
++                    android:letterSpacing="0.08"
++                    android:paddingStart="10dp"
++                    android:paddingTop="3dp"
++                    android:paddingEnd="10dp"
++                    android:paddingBottom="3dp"
++                    android:text="@string/kaeru_posture_lab_tag"
++                    android:textAllCaps="true"
++                    android:textColor="@color/kaeru_credit_alpine"
++                    android:textSize="11sp"
++                    android:textStyle="bold" />
++
++                <Space
++                    android:layout_width="0dp"
++                    android:layout_height="1dp"
++                    android:layout_weight="1" />
++
++                <ImageView
++                    android:id="@+id/posture_lab_check"
++                    android:layout_width="20dp"
++                    android:layout_height="20dp"
++                    android:contentDescription="@null"
++                    android:src="@drawable/ic_check"
++                    android:tint="@color/kaeru_emerald"
++                    android:visibility="invisible" />
++            </LinearLayout>
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="8dp"
++                android:text="@string/kaeru_posture_lab_title"
++                android:textAppearance="?attr/textAppearanceTitleMedium"
++                android:textColor="?android:textColorPrimary"
++                android:textStyle="bold" />
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="4dp"
++                android:lineSpacingExtra="2dp"
++                android:text="@string/kaeru_posture_lab_desc"
++                android:textAppearance="?attr/textAppearanceBodyMedium"
++                android:textColor="?android:textColorSecondary" />
++        </LinearLayout>
++
++        <!-- RF SILENT -->
++        <LinearLayout
++            android:id="@+id/posture_rf"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="10dp"
++            android:background="@drawable/kaeru_selectable_tile_bg"
++            android:clickable="true"
++            android:focusable="true"
++            android:orientation="vertical"
++            android:paddingStart="20dp"
++            android:paddingTop="16dp"
++            android:paddingEnd="20dp"
++            android:paddingBottom="16dp">
++
++            <LinearLayout
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:gravity="center_vertical"
++                android:orientation="horizontal">
++
++                <TextView
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:background="@drawable/kaeru_credit_badge_bg"
++                    android:letterSpacing="0.08"
++                    android:paddingStart="10dp"
++                    android:paddingTop="3dp"
++                    android:paddingEnd="10dp"
++                    android:paddingBottom="3dp"
++                    android:text="@string/kaeru_posture_rf_tag"
++                    android:textAllCaps="true"
++                    android:textColor="@color/kaeru_posture_rf"
++                    android:textSize="11sp"
++                    android:textStyle="bold" />
++
++                <Space
++                    android:layout_width="0dp"
++                    android:layout_height="1dp"
++                    android:layout_weight="1" />
++
++                <ImageView
++                    android:id="@+id/posture_rf_check"
++                    android:layout_width="20dp"
++                    android:layout_height="20dp"
++                    android:contentDescription="@null"
++                    android:src="@drawable/ic_check"
++                    android:tint="@color/kaeru_emerald"
++                    android:visibility="invisible" />
++            </LinearLayout>
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="8dp"
++                android:text="@string/kaeru_posture_rf_title"
++                android:textAppearance="?attr/textAppearanceTitleMedium"
++                android:textColor="?android:textColorPrimary"
++                android:textStyle="bold" />
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="4dp"
++                android:lineSpacingExtra="2dp"
++                android:text="@string/kaeru_posture_rf_desc"
++                android:textAppearance="?attr/textAppearanceBodyMedium"
++                android:textColor="?android:textColorSecondary" />
++        </LinearLayout>
++
++    </LinearLayout>
++</com.google.android.setupdesign.GlifLayout>
+diff --git a/packages/apps/SetupWizard/app/src/main/res/layout/setup_items_switch.xml b/packages/apps/SetupWizard/app/src/main/res/layout/setup_items_switch.xml
+index 54ff35b..b61094d 100644
+--- a/packages/apps/SetupWizard/app/src/main/res/layout/setup_items_switch.xml
++++ b/packages/apps/SetupWizard/app/src/main/res/layout/setup_items_switch.xml
+@@ -59,7 +59,6 @@
+         android:layout_width="wrap_content"
+         android:layout_height="wrap_content"
+         android:layout_gravity="end|center_vertical"
+-        android:paddingEnd="0dp"
+-        android:theme="@style/Theme.Material3.DynamicColors.DayNight.NoActionBar" />
++        android:paddingEnd="0dp" />
+ 
+ </LinearLayout>
+diff --git a/packages/apps/SetupWizard/app/src/main/res/layout/welcome_activity.xml b/packages/apps/SetupWizard/app/src/main/res/layout/welcome_activity.xml
+index f5f1c11..a2701f6 100644
+--- a/packages/apps/SetupWizard/app/src/main/res/layout/welcome_activity.xml
++++ b/packages/apps/SetupWizard/app/src/main/res/layout/welcome_activity.xml
+@@ -18,16 +18,19 @@
+         <Space
+             android:layout_width="match_parent"
+             android:layout_height="0dp"
+-            android:layout_weight="2" />
++            android:layout_weight="1" />
+ 
+-        <com.google.android.setupdesign.view.SudLottieAnimationView
++        <ImageView
+             android:id="@+id/brand_logo"
+             android:layout_width="match_parent"
+-            android:layout_height="wrap_content"
+-            android:adjustViewBounds="true"
+-            app:lottie_autoPlay="true"
+-            app:lottie_loop="true"
+-            app:lottie_rawRes="@raw/lottie_welcome" />
++            android:layout_height="290dp"
++            android:layout_gravity="center_horizontal"
++            android:layout_marginStart="24dp"
++            android:layout_marginEnd="24dp"
++            android:background="#07090D"
++            android:contentDescription="@string/os_name"
++            android:scaleType="fitCenter"
++            android:src="@drawable/kaeru_emblem" />
+ 
+         <Space
+             android:layout_width="match_parent"
+@@ -43,12 +46,41 @@
+             android:paddingEnd="@dimen/welcome_content_container_padding_end"
+             android:paddingBottom="0dp">
+ 
++            <TextView
++                android:id="@+id/welcome_device_badge"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:layout_marginBottom="10dp"
++                android:background="@drawable/kaeru_credit_badge_bg"
++                android:letterSpacing="0.06"
++                android:paddingStart="12dp"
++                android:paddingTop="4dp"
++                android:paddingEnd="12dp"
++                android:paddingBottom="4dp"
++                android:text="@string/welcome_device_badge_fallback"
++                android:textAllCaps="true"
++                android:textColor="@color/kaeru_emerald"
++                android:textSize="11sp"
++                android:textStyle="bold" />
++
+             <TextView
+                 android:id="@+id/welcome_title"
+                 style="@style/WelcomeTitle"
+                 android:layout_width="match_parent"
+                 android:layout_height="wrap_content"
+-                android:hyphenationFrequency="none" />
++                android:hyphenationFrequency="none"
++                android:paddingBottom="6dp" />
++
++            <TextView
++                android:id="@+id/welcome_tagline"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:letterSpacing="0.04"
++                android:paddingBottom="@dimen/welcome_title_padding_bottom"
++                android:text="@string/welcome_tagline"
++                android:textColor="@color/kaeru_credit_lineage"
++                android:textSize="14sp"
++                android:textStyle="bold" />
+         </LinearLayout>
+ 
+         <LinearLayout
+diff --git a/packages/apps/SetupWizard/app/src/main/res/raw/lineage_wizard_script.xml b/packages/apps/SetupWizard/app/src/main/res/raw/lineage_wizard_script.xml
+index f2694fa..b1e6637 100644
+--- a/packages/apps/SetupWizard/app/src/main/res/raw/lineage_wizard_script.xml
++++ b/packages/apps/SetupWizard/app/src/main/res/raw/lineage_wizard_script.xml
+@@ -73,6 +73,18 @@
+     <WizardAction
+         id="lineage_settings"
+         wizard:uri="intent:#Intent;action=org.lineageos.setupwizard.LINEAGE_SETTINGS;end">
++        <result wizard:action="kaeru_posture" />
++    </WizardAction>
++
++    <WizardAction
++        id="kaeru_posture"
++        wizard:uri="intent:#Intent;action=org.lineageos.setupwizard.KAERU_POSTURE;end">
++        <result wizard:action="kaeru_defense" />
++    </WizardAction>
++
++    <WizardAction
++        id="kaeru_defense"
++        wizard:uri="intent:#Intent;action=org.lineageos.setupwizard.KAERU_DEFENSE;end">
+         <result wizard:action="biometric_settings" />
+     </WizardAction>
+ 
+@@ -97,6 +109,12 @@
+     <WizardAction
+         id="navigation_settings"
+         wizard:uri="intent:#Intent;action=org.lineageos.setupwizard.NAVIGATION_SETTINGS;end">
++        <result wizard:action="kaeru_credits" />
++    </WizardAction>
++
++    <WizardAction
++        id="kaeru_credits"
++        wizard:uri="intent:#Intent;action=org.lineageos.setupwizard.KAERU_CREDITS;end">
+         <result wizard:action="finish" />
+     </WizardAction>
+ 
+diff --git a/packages/apps/SetupWizard/app/src/main/res/raw/lineage_wizard_script_user.xml b/packages/apps/SetupWizard/app/src/main/res/raw/lineage_wizard_script_user.xml
+index 817706c..3fd563e 100644
+--- a/packages/apps/SetupWizard/app/src/main/res/raw/lineage_wizard_script_user.xml
++++ b/packages/apps/SetupWizard/app/src/main/res/raw/lineage_wizard_script_user.xml
+@@ -49,6 +49,12 @@
+     <WizardAction
+         id="navigation_settings"
+         wizard:uri="intent:#Intent;action=org.lineageos.setupwizard.NAVIGATION_SETTINGS;end">
++        <result wizard:action="kaeru_credits" />
++    </WizardAction>
++
++    <WizardAction
++        id="kaeru_credits"
++        wizard:uri="intent:#Intent;action=org.lineageos.setupwizard.KAERU_CREDITS;end">
+         <result wizard:action="finish" />
+     </WizardAction>
+ 
+diff --git a/packages/apps/SetupWizard/app/src/main/res/values-night/colors.xml b/packages/apps/SetupWizard/app/src/main/res/values-night/colors.xml
+index 8d20ae3..736139f 100644
+--- a/packages/apps/SetupWizard/app/src/main/res/values-night/colors.xml
++++ b/packages/apps/SetupWizard/app/src/main/res/values-night/colors.xml
+@@ -1,13 +1,40 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <!--
+      SPDX-FileCopyrightText: The LineageOS Project
++     SPDX-FileCopyrightText: Ryū KaeruOS Project
+      SPDX-License-Identifier: Apache-2.0
+ -->
+ <resources>
++    <!-- Ryū KaeruOS Brand Accents (Obsidian Dark) -->
++    <color name="kaeru_emerald">#3DDC84</color>
++    <color name="kaeru_on_emerald">#041D10</color>
++    <color name="kaeru_emerald_container">#143524</color>
++    <color name="kaeru_on_emerald_container">#A7F7C8</color>
++    <color name="kaeru_crimson">#FF4D4D</color>
+ 
+-    <color name="setup_compat_footer_primary_button_bg_color">@*android:color/system_primary_dark</color>
+-    <color name="setup_compat_footer_primary_button_text_color">@*android:color/system_on_primary_dark</color>
++    <!-- Ryū KaeruOS Obsidian Dark Surface & Tile Tokens -->
++    <color name="kaeru_bg">#070B0F</color>
++    <color name="kaeru_tile_bg">#111822</color>
++    <color name="kaeru_tile_bg_alt">#161F2A</color>
++    <color name="kaeru_tile_bg_selected">#122D21</color>
++    <color name="kaeru_tile_border">#203042</color>
++    <color name="kaeru_tile_border_selected">#3DDC84</color>
++    <color name="kaeru_footer_bg">#0C1219</color>
++    <color name="kaeru_text_primary">#EAEFF4</color>
++    <color name="kaeru_text_secondary">#8C9BAE</color>
+ 
+-    <color name="materialColorPrimary">@*android:color/system_primary_dark</color>
+-    <color name="materialColorOnPrimary">@*android:color/system_on_primary_dark</color>
++    <color name="setup_compat_footer_primary_button_bg_color">@color/kaeru_emerald</color>
++    <color name="setup_compat_footer_primary_button_text_color">@color/kaeru_on_emerald</color>
++
++    <color name="materialColorPrimary">@color/kaeru_emerald</color>
++    <color name="materialColorOnPrimary">@color/kaeru_on_emerald</color>
++
++    <!-- Posture & Credits Badge Colors (Dark) -->
++    <color name="kaeru_credit_pill_bg">#1EFFFFFF</color>
++    <color name="kaeru_credit_kali">#58A6FF</color>
++    <color name="kaeru_credit_blackarch">#FF5449</color>
++    <color name="kaeru_credit_alpine">#38BDF8</color>
++    <color name="kaeru_credit_athena">#B388FF</color>
++    <color name="kaeru_credit_lineage">#3DDC84</color>
++    <color name="kaeru_posture_rf">#FFB74D</color>
+ </resources>
+diff --git a/packages/apps/SetupWizard/app/src/main/res/values/colors.xml b/packages/apps/SetupWizard/app/src/main/res/values/colors.xml
+index 40c42e2..9874b18 100644
+--- a/packages/apps/SetupWizard/app/src/main/res/values/colors.xml
++++ b/packages/apps/SetupWizard/app/src/main/res/values/colors.xml
+@@ -2,30 +2,53 @@
+ <!--
+      SPDX-FileCopyrightText: 2013 The CyanogenMod Project
+      SPDX-FileCopyrightText: The LineageOS Project
++     SPDX-FileCopyrightText: Ryū KaeruOS Project
+      SPDX-License-Identifier: Apache-2.0
+ -->
+ <resources>
+-    <color name="lineage_accent">#167C80</color>
++    <!-- Ryū KaeruOS Brand Accents -->
++    <color name="lineage_accent">#3DDC84</color>
++    <color name="kaeru_emerald">#148248</color>
++    <color name="kaeru_on_emerald">#FFFFFF</color>
++    <color name="kaeru_emerald_container">#C6F4D9</color>
++    <color name="kaeru_on_emerald_container">#06331B</color>
++    <color name="kaeru_crimson">#D62820</color>
+ 
+-    <color name="button_bar_text_enabled">#ff1e1e1e</color>
+-    <color name="button_bar_text_disabled">#321e1e1e</color>
++    <!-- Ryū KaeruOS Light Surface & Tile Tokens -->
++    <color name="kaeru_bg">#EEF4F0</color>
++    <color name="kaeru_tile_bg">#FFFFFF</color>
++    <color name="kaeru_tile_bg_alt">#E4EFE8</color>
++    <color name="kaeru_tile_bg_selected">#DFF6E9</color>
++    <color name="kaeru_tile_border">#C9DDD1</color>
++    <color name="kaeru_tile_border_selected">#148248</color>
++    <color name="kaeru_footer_bg">#E6F0EA</color>
++    <color name="kaeru_text_primary">#0B1410</color>
++    <color name="kaeru_text_secondary">#445A4E</color>
+ 
++    <!-- Posture & Credits Badge Colors (Light) -->
++    <color name="kaeru_credit_pill_bg">#14000000</color>
++    <color name="kaeru_credit_kali">#1D6FE2</color>
++    <color name="kaeru_credit_blackarch">#C91D14</color>
++    <color name="kaeru_credit_alpine">#0D597F</color>
++    <color name="kaeru_credit_athena">#6C3CE9</color>
++    <color name="kaeru_credit_lineage">#148248</color>
++    <color name="kaeru_posture_rf">#B4690E</color>
+ 
+-    <color name="setup_compat_footer_primary_button_bg_color">@*android:color/system_primary_light
+-    </color>
+-    <color name="setup_compat_footer_primary_button_text_color">
+-        @*android:color/system_on_primary_light
+-    </color>
++    <color name="button_bar_text_enabled">#FF102018</color>
++    <color name="button_bar_text_disabled">#4D102018</color>
+ 
+-    <color name="materialColorPrimary">@*android:color/system_primary_light</color>
+-    <color name="materialColorOnPrimary">@*android:color/system_on_primary_light</color>
++    <color name="setup_compat_footer_primary_button_bg_color">@color/kaeru_emerald</color>
++    <color name="setup_compat_footer_primary_button_text_color">@color/kaeru_on_emerald</color>
+ 
+-    <color name="finish_swipe_arrow">#82D5C7</color>
++    <color name="materialColorPrimary">@color/kaeru_emerald</color>
++    <color name="materialColorOnPrimary">@color/kaeru_on_emerald</color>
++
++    <color name="finish_swipe_arrow">#3DDC84</color>
+ 
+     <!-- TV -->
+-    <color name="tv_background">#000000</color>
+-    <color name="tv_welcome_title">#FFFFFF</color>
+-    <color name="tv_list_item_focused">#F1F3F4</color>
+-    <color name="tv_list_item_text">#E3E3E3</color>
+-    <color name="tv_list_item_text_focused">#1B1B1B</color>
++    <color name="tv_background">#070B0F</color>
++    <color name="tv_welcome_title">#EAEFF4</color>
++    <color name="tv_list_item_focused">#3DDC84</color>
++    <color name="tv_list_item_text">#E3E9EE</color>
++    <color name="tv_list_item_text_focused">#041D10</color>
+ </resources>
+diff --git a/packages/apps/SetupWizard/app/src/main/res/values/strings.xml b/packages/apps/SetupWizard/app/src/main/res/values/strings.xml
+index ed0a970..9c1a745 100644
+--- a/packages/apps/SetupWizard/app/src/main/res/values/strings.xml
++++ b/packages/apps/SetupWizard/app/src/main/res/values/strings.xml
+@@ -2,11 +2,12 @@
+ <!--
+      SPDX-FileCopyrightText: 2013-2015 The CyanogenMod Project
+      SPDX-FileCopyrightText: The LineageOS Project
++     SPDX-FileCopyrightText: Ryū KaeruOS Project
+      SPDX-License-Identifier: Apache-2.0
+ -->
+ <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+-    <string name="app_name">Setup Wizard</string>
+-    <string name="os_name" translatable="false">LineageOS</string>
++    <string name="app_name">Ryū KaeruOS Setup</string>
++    <string name="os_name" translatable="false">Ryū KaeruOS</string>
+ 
+     <string name="lineage_wizard_script_uri" translatable="false">android.resource://org.lineageos.setupwizard/raw/lineage_wizard_script</string>
+     <string name="lineage_wizard_script_user_uri" translatable="false">android.resource://org.lineageos.setupwizard/raw/lineage_wizard_script_user</string>
+@@ -24,12 +25,17 @@
+     <string name="loading">Just a sec\u2026</string>
+ 
+     <!-- Welcome page -->
+-    <string name="setup_welcome_message">Welcome to <xliff:g id="name" example="LineageOS">%1$s</xliff:g></string>
+-    <string name="setup_managed_profile_welcome_message">Set up your work profile</string>
++    <string name="setup_welcome_message">Welcome to <xliff:g id="name" example="Ryū KaeruOS">%1$s</xliff:g></string>
++    <string name="welcome_tagline">Hardened Android · Multi-Chroot Security OS · KISS</string>
++    <string name="welcome_device_badge">Nothing Phone (4a) Pro · v<xliff:g id="version" example="0.1">%1$s</xliff:g></string>
++    <string name="welcome_device_badge_fallback">Nothing Phone (4a) Pro · FroggerPro</string>
++    <string name="setup_managed_profile_welcome_message">Set up your work compartment</string>
+     <string name="emergency_call">Emergency call</string>
+     <string name="accessibility_settings">Accessibility settings</string>
+     <string name="device_info">Device info</string>
+     <string name="device_information">Device information</string>
++    <string name="device_info_kaeru_version">Ryū KaeruOS version</string>
++    <string name="device_info_device">Device</string>
+     <string name="device_info_imei" translatable="false">IMEI</string>
+     <string name="device_info_imei_slot" translatable="false">IMEI <xliff:g id="slot" example="1">%1$d</xliff:g></string>
+     <string name="device_info_eid" translatable="false">EID</string>
+@@ -42,11 +48,11 @@
+     <!-- Missing SIM page -->
+     <string name="setup_euicc">Set up eSIM</string>
+     <string name="setup_sim_missing">SIM card missing</string>
+-    <string name="esim_support_summary">Set up an eSIM or insert a SIM card. To insert a SIM card, read the instructions that came with your device.</string>
++    <string name="esim_support_summary">Set up an eSIM or insert a SIM card. You can also skip this step for Wi-Fi-only or RF Silent operation.</string>
+     <string name="sim_missing_summary" product="tablet">A SIM card has not been detected in your tablet. To insert a SIM card, read the instructions that came with your device.</string>
+-    <string name="sim_missing_summary" product="default">A SIM card has not been detected in your phone. To insert a SIM card, read the instructions that came with your device.</string>
++    <string name="sim_missing_summary" product="default">A SIM card has not been detected in your phone. Skip this step if you prefer Wi-Fi-only or RF Silent operation.</string>
+     <string name="sim_missing_skip_title">Skip setting up a SIM?</string>
+-    <string name="sim_missing_skip_message">If you skip this step, you won\'t be connected to a mobile network until you set up a SIM in Settings.</string>
++    <string name="sim_missing_skip_message">If you skip this step, you won\'t be connected to a mobile network until you set up a SIM or eSIM in Settings.</string>
+ 
+     <!-- Date & time page -->
+     <string name="setup_datetime">Date &amp; time</string>
+@@ -65,34 +71,76 @@
+ 
+     <!-- Restore backup page -->
+     <string name="intro_restore_title">Restore apps and data</string>
+-    <string name="intro_restore_subtitle">If you have a Seedvault backup from <xliff:g id="name" example="LineageOS">%s</xliff:g> or any other OS, you can restore it here.</string>
++    <string name="intro_restore_subtitle">If you have an encrypted Seedvault backup from <xliff:g id="name" example="Ryū KaeruOS">%s</xliff:g> or another Android OS, you can restore it here.</string>
+     <string name="intro_restore_button">Restore from backup</string>
+ 
+     <!-- Location page -->
+     <string name="setup_location">Location services</string>
+-    <string name="location_summary">Choose how your device manages its location</string>
++    <string name="location_summary">Control how Ryū KaeruOS exposes GNSS and satellite assistance data</string>
+     <string name="location_access_title">Use location</string>
+-    <string name="location_agps_access_title">Enhanced location</string>
+-    <string name="location_access_summary">Allow apps that have asked your permission to use your location information. This may include your current location and past locations.</string>
+-    <string name="location_agps_access_summary">When location is on, download satellite assistance data from the internet, which can greatly improve the GPS startup performance.</string>
++    <string name="location_agps_access_title">Network-assisted GPS (A-GPS)</string>
++    <string name="location_access_summary">Allow apps with explicit permission to access device location. Can be cut off immediately in Dark / Ghost or RF Silent postures.</string>
++    <string name="location_agps_access_summary">Optional: download satellite almanac assistance over the network for faster GPS lock. Disabled by default for minimal metadata leakage.</string>
+ 
+     <!-- Recovery update page -->
+-    <string name="update_recovery_title">Update Lineage Recovery</string>
+-    <string name="update_recovery_description">Updates Lineage Recovery on first boot subsequent to every update.</string>
++    <string name="update_recovery_title">Update AERA Recovery</string>
++    <string name="update_recovery_description">Updates AERA Recovery on first boot subsequent to every update.</string>
+     <string name="update_recovery_warning">Recovery will be updated as soon as you finish the setup. If you wish to keep it intact, disable this feature.</string>
+-    <string name="update_recovery_setting">Update Lineage Recovery alongside the OS</string>
++    <string name="update_recovery_setting">Update AERA Recovery alongside the OS</string>
+     <string name="update_recovery_full_description"><xliff:g id="recovery_update_description">%1$s</xliff:g>\n<xliff:g id="recovery_update_warning">%2$s</xliff:g></string>
+ 
+-    <!-- LineageOS features page -->
+-    <string name="setup_services">LineageOS features</string>
+-    <string name="services_pp_explanation">These services work for you to extend the capabilities of your device. Data will be used in accordance with <xliff:g id="name" example="LineageOS">%1$s</xliff:g>\'s privacy policy.</string>
+-    <string name="services_find_privacy_policy">You can read the privacy policy on another device by visiting:</string>
+-    <string name="services_privacy_policy_uri" translatable="false"><b>https://lineageos.org/legal</b></string>
+-    <string name="services_help_improve_cm">Help improve <xliff:g id="name" example="LineageOS">%s</xliff:g></string>
+-    <string name="services_metrics_label"><xliff:g id="name" example="Help improve LineageOS">%1$s</xliff:g> by automatically sending diagnostic and usage data to <xliff:g id="name" example="LineageOS">%2$s</xliff:g>. This information can’t be used to identify you and lends a hand to teams working on things like battery life, app performance, and new <xliff:g id="name" example="LineageOS">%3$s</xliff:g> features.</string>
+-    <string name="services_metrics_title">Contribute diagnostic data</string>
++    <!-- Ryū KaeruOS privacy & network defaults page -->
++    <string name="setup_services">Privacy &amp; network defaults</string>
++    <string name="services_pp_explanation"><xliff:g id="name" example="Ryū KaeruOS">%1$s</xliff:g> is engineered for local sovereignty and zero background telemetry. Encrypted DNS and local-only defaults protect traffic from first boot.</string>
++    <string name="services_find_privacy_policy">All diagnostic endpoints are sinkholed locally by default.</string>
++    <string name="services_privacy_policy_uri" translatable="false" />
++    <string name="services_help_improve_cm">Help improve <xliff:g id="name" example="Ryū KaeruOS">%s</xliff:g></string>
++    <string name="services_metrics_label">Disabled and locally sinkholed by default on <xliff:g id="name" example="Ryū KaeruOS">%2$s</xliff:g>. Leaving this off keeps <xliff:g id="os" example="Ryū KaeruOS">%3$s</xliff:g> completely silent (<xliff:g id="action" example="Help improve Ryū KaeruOS">%1$s</xliff:g>).</string>
++    <string name="services_metrics_title">Diagnostic telemetry (off)</string>
++    <string name="kaeru_private_dns_title">Encrypted Private DNS (Quad9)</string>
++    <string name="kaeru_private_dns_summary">Encrypt DNS lookups via DNS-over-TLS (dns.quad9.net) with malware-domain blocking and zero query logging.</string>
+     <string name="services_os_nav_keys_label"><b>Use on screen navigation keys</b> instead of hardware keys.</string>
+-    <string name="services_full_description"><xliff:g id="pp_explanation">%1$s</xliff:g>\n<xliff:g id="pp_find">%2$s</xliff:g></string>
++    <string name="services_full_description"><xliff:g id="pp_explanation">%1$s</xliff:g>\n\n<xliff:g id="pp_find">%2$s</xliff:g></string>
++
++    <!-- Ryū KaeruOS Security Posture Screen -->
++    <string name="kaeru_posture_title">Security posture</string>
++    <string name="kaeru_posture_subtitle">Choose how Ryū KaeruOS starts up. Switch postures anytime from Settings → Ryū KaeruOS Security or Quick Settings.</string>
++    <string name="kaeru_posture_ops_tag">OPS · DEFAULT</string>
++    <string name="kaeru_posture_ops_title">Ops Workstation</string>
++    <string name="kaeru_posture_ops_desc">Standard security &amp; multi-chroot posture. Kali, BlackArch &amp; Alpine chroots ready; strict firewall guards off.</string>
++    <string name="kaeru_posture_hardened_tag">LOCK · TRAVEL</string>
++    <string name="kaeru_posture_hardened_title">Hardened</string>
++    <string name="kaeru_posture_hardened_desc">Daily &amp; travel lockdown. SELinux Enforcing, ADB disabled, strict encrypted DNS, and inbound drop firewall.</string>
++    <string name="kaeru_posture_dark_tag">DARK · GHOST</string>
++    <string name="kaeru_posture_dark_title">Dark / Ghost</string>
++    <string name="kaeru_posture_dark_desc">Ephemeral anonymity profile. Radios &amp; ADB off, RAM-only tmpfs workspace, and Tor kill-switch ready.</string>
++    <string name="kaeru_posture_lab_tag">LAB · SANDBOX</string>
++    <string name="kaeru_posture_lab_title">Lab</string>
++    <string name="kaeru_posture_lab_desc">Isolated reversing &amp; APK detonation workspace with optional OS-wide network airgap.</string>
++    <string name="kaeru_posture_rf_tag">RF · SILENT</string>
++    <string name="kaeru_posture_rf_title">RF Silent</string>
++    <string name="kaeru_posture_rf_desc">Phone radios silenced; USB OTG ready for external Wi-Fi monitor and SDR adapters.</string>
++
++    <!-- Ryū KaeruOS Hardware & Idle Defense Screen -->
++    <string name="kaeru_defense_title">Hardware &amp; idle defense</string>
++    <string name="kaeru_defense_subtitle">Configure physical USB lockdown, idle encryption eviction (BFU), and Nothing Glyph Matrix security indicators.</string>
++    <string name="kaeru_defense_usb_title">Lock-screen USB data lockdown</string>
++    <string name="kaeru_defense_usb_desc">Force USB to charging-only while the screen is locked and restore data automatically after unlock.</string>
++    <string name="kaeru_defense_bfu_title">Auto-reboot to BFU</string>
++    <string name="kaeru_defense_bfu_desc">Evict File-Based Encryption keys from RAM and close open vaults after continuous lock-screen idle.</string>
++    <string name="kaeru_bfu_off">Off</string>
++    <string name="kaeru_bfu_12h">12h</string>
++    <string name="kaeru_bfu_18h">18h</string>
++    <string name="kaeru_bfu_24h">24h</string>
++    <string name="kaeru_bfu_72h">72h</string>
++    <string name="kaeru_defense_lockdown_title">Power-menu Lockdown</string>
++    <string name="kaeru_defense_lockdown_desc">Show a one-tap Lockdown button in the power menu to disable biometrics and hide lock-screen notifications.</string>
++    <string name="kaeru_defense_bg_scan_title">Block silent Wi-Fi &amp; BLE scans</string>
++    <string name="kaeru_defense_bg_scan_desc">Stop always-on Wi-Fi and Bluetooth background location scanning even when radios are toggled off.</string>
++    <string name="kaeru_defense_glyph_title">Nothing Glyph Matrix cues</string>
++    <string name="kaeru_defense_glyph_desc">Flash subtle, low-brightness 13×13 Glyph Matrix LED indicators on security posture shifts and warnings.</string>
++    <string name="kaeru_defense_glyph_test">Test Glyph cue</string>
++    <string name="kaeru_defense_glyph_sent">Glyph cue sent</string>
+ 
+     <!-- Navigation page -->
+     <string name="setup_navigation">Navigation</string>
+@@ -104,15 +152,35 @@
+     <string name="hide_gesture_hint">Hide gestural navigation hint</string>
+ 
+     <!-- Theme page -->
+-    <string name="setup_theme">Theme</string>
+-    <string name="theme_summary">Dark theme uses a black background to help keep battery alive longer on some screens</string>
++    <string name="setup_theme">Appearance</string>
++    <string name="theme_summary">Obsidian Dark theme is tailored for the Nothing Phone (4a) Pro AMOLED display and extends battery life</string>
+     <string name="dark">Dark</string>
+     <string name="light">Light</string>
+-    <string name="pure_black_theme">Use pure black background</string>
++    <string name="pure_black_theme">Use pure black OLED background</string>
+     <string name="theme_preview">Theme preview</string>
+ 
++    <!-- Credits & Acknowledgments Screen -->
++    <string name="kaeru_credits_title">Built on Open Source</string>
++    <string name="kaeru_credits_subtitle">Ryū KaeruOS stands on the shoulders of these foundational projects. Thank you to their maintainers and communities:</string>
++    <string name="kaeru_credit_kali_name">Kali Linux</string>
++    <string name="kaeru_credit_kali_tag">Offensive Security · NetHunter</string>
++    <string name="kaeru_credit_kali_desc">Thank you to Offensive Security and the Kali NetHunter team for the world-class penetration testing toolkit and ARM64 chroot ecosystem.</string>
++    <string name="kaeru_credit_blackarch_name">BlackArch Linux</string>
++    <string name="kaeru_credit_blackarch_tag">Rolling Security · Arch ARM</string>
++    <string name="kaeru_credit_blackarch_desc">Thank you to the BlackArch and Arch Linux ARM communities for thousands of rolling-release recon, reversing, and security packages.</string>
++    <string name="kaeru_credit_alpine_name">Alpine Linux</string>
++    <string name="kaeru_credit_alpine_tag">Minimal · musl · Hardened</string>
++    <string name="kaeru_credit_alpine_desc">Thank you to the Alpine Linux developers for a lean, security-focused musl rootfs ideal for fast, lightweight, and amnesic Dark Mode workflows.</string>
++    <string name="kaeru_credit_athena_name">Athena OS</string>
++    <string name="kaeru_credit_athena_tag">Role-Based Cybersec · Build Host</string>
++    <string name="kaeru_credit_athena_desc">Thank you to the Athena OS team for pioneering role-driven cybersecurity workflows, offensive security design inspiration, and powering the Ryū KaeruOS build environment.</string>
++    <string name="kaeru_credit_lineage_name">LineageOS</string>
++    <string name="kaeru_credit_lineage_tag">Android 17 Foundation</string>
++    <string name="kaeru_credit_lineage_desc">Thank you to the LineageOS Project and AOSP contributors for the clean, open, privacy-respecting Android foundation powering Ryū KaeruOS.</string>
++    <string name="kaeru_credits_footer">Built on the KISS principle — Keep It Simple, Stupid.\nSpecial thanks to F-Droid, The Tor Project, Termux, KernelSU-Next, and every upstream FOSS contributor.</string>
++
+     <!-- Finish Screen -->
+-    <string name="swipe_up_to_go_home">Swipe up to go home</string>
+-    <string name="tap_home_to_go_home">Tap the center nav icon to go home</string>
+-    <string name="press_center_to_go_home">Press the center button to go home</string>
++    <string name="swipe_up_to_go_home">Swipe up to enter Ryū KaeruOS</string>
++    <string name="tap_home_to_go_home">Tap the center nav icon to enter Ryū KaeruOS</string>
++    <string name="press_center_to_go_home">Press the center button to enter Ryū KaeruOS</string>
+ </resources>
+diff --git a/packages/apps/SetupWizard/app/src/main/res/values/styles.xml b/packages/apps/SetupWizard/app/src/main/res/values/styles.xml
+index 14ca26f..5e89477 100644
+--- a/packages/apps/SetupWizard/app/src/main/res/values/styles.xml
++++ b/packages/apps/SetupWizard/app/src/main/res/values/styles.xml
+@@ -2,13 +2,60 @@
+ <!--
+      SPDX-FileCopyrightText: 2013 The CyanogenMod Project
+      SPDX-FileCopyrightText: The LineageOS Project
++     SPDX-FileCopyrightText: Ryū KaeruOS Project
+      SPDX-License-Identifier: Apache-2.0
+ -->
+ <resources>
+ 
+     <style name="Theme.Setup" parent="@style/SudThemeGlifExpressive.DayNight">
+-        <item name="sucUsePartnerResource">true</item>
+-        <item name="sudUsePartnerHeavyTheme">true</item>
++        <item name="sucUsePartnerResource">false</item>
++        <item name="sudUsePartnerHeavyTheme">false</item>
++
++        <!-- Ryū KaeruOS Material 3 & Glif Expressive Tile / Accent Overrides -->
++        <item name="colorPrimary">@color/kaeru_emerald</item>
++        <item name="colorOnPrimary">@color/kaeru_on_emerald</item>
++        <item name="colorPrimaryContainer">@color/kaeru_emerald_container</item>
++        <item name="colorOnPrimaryContainer">@color/kaeru_on_emerald_container</item>
++        <item name="colorSecondary">@color/kaeru_emerald</item>
++        <item name="colorOnSecondary">@color/kaeru_on_emerald</item>
++        <item name="colorSecondaryContainer">@color/kaeru_emerald_container</item>
++        <item name="colorOnSecondaryContainer">@color/kaeru_on_emerald_container</item>
++        <item name="colorAccent">@color/kaeru_emerald</item>
++        <item name="android:colorAccent">@color/kaeru_emerald</item>
++        <item name="colorControlActivated">@color/kaeru_emerald</item>
++
++        <!-- Canvas & Tile Surfaces -->
++        <item name="android:colorBackground">@color/kaeru_bg</item>
++        <item name="android:windowBackground">@color/kaeru_bg</item>
++        <item name="colorSurface">@color/kaeru_bg</item>
++        <item name="colorSurfaceContainer">@color/kaeru_bg</item>
++        <item name="colorSurfaceContainerLow">@color/kaeru_bg</item>
++        <item name="colorSurfaceBright">@color/kaeru_tile_bg</item>
++        <item name="colorSurfaceContainerHigh">@color/kaeru_tile_bg_alt</item>
++        <item name="colorSurfaceContainerHighest">@color/kaeru_tile_bg_alt</item>
++        <item name="colorOutlineVariant">@color/kaeru_tile_border</item>
++        <item name="colorOnSurface">@color/kaeru_text_primary</item>
++        <item name="colorOnSurfaceVariant">@color/kaeru_text_secondary</item>
++        <item name="android:textColorPrimary">@color/kaeru_text_primary</item>
++        <item name="android:textColorSecondary">@color/kaeru_text_secondary</item>
++
++        <!-- Glif Expressive Tiles, Header, Footer & Switches -->
++        <item name="sudColorPrimary">@color/kaeru_emerald</item>
++        <item name="sudBackgroundBaseColor">@color/kaeru_bg</item>
++        <item name="sudItemBackgroundColor">@color/kaeru_tile_bg</item>
++        <item name="sudNonActionableItemBackgroundColor">@color/kaeru_tile_bg_alt</item>
++        <item name="sudFooterBackgroundColor">@color/kaeru_footer_bg</item>
++        <item name="sucFooterBarPrimaryFooterBackground">@color/kaeru_emerald</item>
++        <item name="sucFooterBarPrimaryFooterButtonEnabledTextColor">@color/kaeru_on_emerald</item>
++        <item name="sucFooterBarSecondaryFooterButtonEnabledTextColor">@color/kaeru_emerald</item>
++        <item name="sucFooterBarButtonOutlinedColor">@color/kaeru_tile_border</item>
++        <item name="sudSwitchBarTrackOnColor">@color/kaeru_emerald</item>
++        <item name="sudSwitchBarThumbOnColor">@color/kaeru_on_emerald</item>
++        <item name="sudSwitchBarTrackOffColor">@color/kaeru_tile_bg_alt</item>
++        <item name="sudSwitchBarTrackOffOutlineColor">@color/kaeru_tile_border</item>
++        <item name="android:navigationBarColor">@color/kaeru_bg</item>
++        <item name="sucSystemNavBarBackgroundColor">@color/kaeru_bg</item>
++        <item name="sucStatusBarBackground">@color/kaeru_bg</item>
+     </style>
+ 
+     <!-- TV -->
+@@ -47,6 +94,8 @@
+         <item name="android:minHeight">0dp</item>
+         <item name="iconGravity">textStart</item>
+         <item name="iconPadding">0dp</item>
++        <item name="strokeColor">@color/kaeru_tile_border</item>
++        <item name="backgroundTint">@color/kaeru_tile_bg</item>
+         <item name="cornerRadius">@dimen/welcome_footer_button_radius</item>
+     </style>
+ 
+@@ -54,7 +103,7 @@
+         <item name="android:windowShowWallpaper">true</item>
+         <item name="android:windowBackground">@android:color/transparent</item>
+         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+-        <item name="android:statusBarColor">?attr/android:windowBackground</item>
+-        <item name="android:navigationBarColor">?attr/android:windowBackground</item>
++        <item name="android:statusBarColor">@android:color/transparent</item>
++        <item name="android:navigationBarColor">@android:color/transparent</item>
+     </style>
+ </resources>
+diff --git a/packages/apps/SetupWizard/app/src/main/res/xml/lineage_settings_items.xml b/packages/apps/SetupWizard/app/src/main/res/xml/lineage_settings_items.xml
+index 63caa36..4bf77ec 100644
+--- a/packages/apps/SetupWizard/app/src/main/res/xml/lineage_settings_items.xml
++++ b/packages/apps/SetupWizard/app/src/main/res/xml/lineage_settings_items.xml
+@@ -1,10 +1,18 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <!--
+      SPDX-FileCopyrightText: The LineageOS Project
++     SPDX-FileCopyrightText: Ryū KaeruOS Project
+      SPDX-License-Identifier: Apache-2.0
+ -->
+ <ItemGroup xmlns:android="http://schemas.android.com/apk/res/android">
+ 
++    <SwitchItem
++        android:id="@+id/private_dns_item"
++        android:checked="true"
++        android:layout="@layout/setup_items_switch"
++        android:summary="@string/kaeru_private_dns_summary"
++        android:title="@string/kaeru_private_dns_title" />
++
+     <SwitchItem
+         android:id="@+id/metrics_item"
+         android:layout="@layout/setup_items_switch"
+diff --git a/packages/apps/SetupWizard/app/src/main/res/xml/location_items.xml b/packages/apps/SetupWizard/app/src/main/res/xml/location_items.xml
+index d202eb2..503d747 100644
+--- a/packages/apps/SetupWizard/app/src/main/res/xml/location_items.xml
++++ b/packages/apps/SetupWizard/app/src/main/res/xml/location_items.xml
+@@ -1,6 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <!--
+      SPDX-FileCopyrightText: The LineageOS Project
++     SPDX-FileCopyrightText: Ryū KaeruOS Project
+      SPDX-License-Identifier: Apache-2.0
+ -->
+ <ItemGroup xmlns:android="http://schemas.android.com/apk/res/android">
+@@ -13,7 +14,7 @@
+ 
+     <SwitchItem
+         android:id="@+id/location_agps_item"
+-        android:checked="true"
++        android:checked="false"
+         android:layout="@layout/setup_items_switch"
+         android:summary="@string/location_agps_access_summary"
+         android:title="@string/location_agps_access_title" />

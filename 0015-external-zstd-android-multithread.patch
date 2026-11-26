@@ -1,0 +1,39 @@
+diff --git a/external/zstd/Android.bp b/external/zstd/Android.bp
+index 51f5d112..e3bdb867 100644
+--- a/external/zstd/Android.bp
++++ b/external/zstd/Android.bp
+@@ -115,22 +115,29 @@ cc_binary {
+     defaults: ["zstd_defaults"],
+     system_ext_specific: true,
+     host_supported: true,
++    local_include_dirs: [
++        "lib/common",
++        "lib",
++    ],
+     target: {
+         android: {
+-            srcs: ["programs/*.c"],
++            srcs: [
++                "programs/*.c",
++                // Rebuild libzstd into the CLI binary with multithreading enabled;
++                // the shared libzstd is built single-threaded, which makes the CLI
++                // fail with error 11 (Unsupported parameter) unless --single-thread.
++                "lib/*/*.c",
++            ],
+             cflags: [
+                 "-DZSTD_GZCOMPRESS",
+                 "-DZSTD_GZDECOMPRESS",
+                 "-DZSTD_LZ4COMPRESS",
+                 "-DZSTD_LZ4DECOMPRESS",
+-                "-DZSTD_MULTITHREAD",
+-                "-Wall",
+-                "-Werror",
++                "-DZSTD_MULTITHREAD=1",
+             ],
+             shared_libs: [
+                 "liblz4",
+                 "libz",
+-                "libzstd",
+             ],
+             required: ["zstdgrep", "zstdless"],
+             symlinks: [

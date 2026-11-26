@@ -1,0 +1,42 @@
+diff --git a/bootable/recovery/aeraui/core/gpu_renderer.cpp b/bootable/recovery/aeraui/core/gpu_renderer.cpp
+index 8481d6c..550cd88 100644
+--- a/bootable/recovery/aeraui/core/gpu_renderer.cpp
++++ b/bootable/recovery/aeraui/core/gpu_renderer.cpp
+@@ -9,6 +9,7 @@
+ #include <android/hardware_buffer.h>
+ #include <vndk/hardware_buffer.h>
+ #include <dlfcn.h>
++#include <sys/system_properties.h>
+ #include <unistd.h>
+ 
+ #include <cstring>
+@@ -23,6 +24,12 @@ namespace aeraui {
+ namespace {
+ 
+ constexpr char kLogTag[] = "AeraGpu";
++// FroggerPro: the GPU renderer is opt-in. Starting the Adreno EGL driver in
++// recovery reaches GraphicBufferMapper, which aborts the whole recovery process
++// ("gralloc-mapper is missing") because the recovery libbinder cannot load the
++// AIDL mapper. Software LVGL renders straight into the DRM scanout buffers.
++// Set this property to "true" to try the GPU path again.
++constexpr char kGpuRendererProperty[] = "ro.aera.gpu_renderer";
+ constexpr char kEglDriver[] = "/vendor/lib64/egl/libEGL_adreno.so";
+ constexpr char kGlesDriver[] = "/vendor/lib64/egl/libGLESv2_adreno.so";
+ constexpr char kNativeWindowLibrary[] = "/vendor/lib64/libnativewindow.so";
+@@ -115,6 +122,16 @@ bool GpuRenderer::Initialize(int32_t width, int32_t height) {
+   width_ = width;
+   height_ = height;
+ 
++  char gpu_enabled[PROP_VALUE_MAX] = {};
++  __system_property_get(kGpuRendererProperty, gpu_enabled);
++  if (strcmp(gpu_enabled, "true") != 0 && strcmp(gpu_enabled, "1") != 0) {
++    __android_log_print(ANDROID_LOG_INFO, kLogTag,
++                        "GPU renderer disabled (%s is not true); using "
++                        "software rendering",
++                        kGpuRendererProperty);
++    return false;
++  }
++
+   egl_library_ = dlopen(kEglDriver, RTLD_NOW | RTLD_GLOBAL);
+   if (egl_library_ == nullptr) {
+     __android_log_print(ANDROID_LOG_WARN, kLogTag,

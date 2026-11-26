@@ -1,0 +1,12 @@
+--- a/vendor/lineage/build/tasks/bacon.mk
++++ b/vendor/lineage/build/tasks/bacon.mk
+@@ -16,7 +16,8 @@
+ # -----------------------------------------------------------------
+ # Lineage OTA update package
+ 
+-LINEAGE_TARGET_PACKAGE := $(PRODUCT_OUT)/lineage-$(LINEAGE_VERSION).zip
++# A ROM built on LineageOS can name its own package (TARGET_ROM_PACKAGE_NAME, without .zip).
++LINEAGE_TARGET_PACKAGE := $(PRODUCT_OUT)/$(if $(TARGET_ROM_PACKAGE_NAME),$(TARGET_ROM_PACKAGE_NAME),lineage-$(LINEAGE_VERSION)).zip
+ 
+ SHA256 := prebuilts/build-tools/path/$(HOST_PREBUILT_TAG)/sha256sum
+ 

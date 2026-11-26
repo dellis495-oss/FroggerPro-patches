@@ -1,0 +1,30 @@
+From: FroggerPro build fixes
+Subject: [PATCH] kernel.mk: write modules.load.recovery into the vendor ramdisk
+
+With a prebuilt recovery (ramdisk only), BOARD_RECOVERY_KERNEL_MODULES_LOAD
+never ships, so recovery mode falls back to the trimmed first-stage
+modules.load and comes up without display/USB (no fastbootd).
+BOARD_VENDOR_RAMDISK_RECOVERY_MODULES_LOAD_LINEAGE writes a
+modules.load.recovery next to modules.load in the vendor ramdisk.
+Applies on top of 0004.
+---
+diff --git a/vendor/lineage/build/tasks/kernel.mk b/vendor/lineage/build/tasks/kernel.mk
+index f081f791..a0d85943 100644
+--- a/vendor/lineage/build/tasks/kernel.mk
++++ b/vendor/lineage/build/tasks/kernel.mk
+@@ -591,6 +602,15 @@ $(TARGET_PREBUILT_INT_KERNEL): $(KERNEL_CONFIG) $(DEPMOD) $(DTC) $(KERNEL_MODULE
+ 				[ $$? -ne 0 ] && exit 1; \
+ 				if [ -n "$$vendor_boot_modules" ]; then \
+ 					($(call build-image-kernel-modules-lineage,$$vendor_boot_modules,$(KERNEL_VENDOR_RAMDISK_MODULES_OUT),,$(KERNEL_VENDOR_RAMDISK_DEPMOD_STAGING_DIR),$(KERNEL_VENDOR_RAMDISK_KERNEL_MODULES_LOAD),,,)) || exit "$$?"; \
++					$(if $(BOARD_VENDOR_RAMDISK_RECOVERY_MODULES_LOAD_LINEAGE), \
++						truncate -s 0 $(KERNEL_VENDOR_RAMDISK_MODULES_OUT)/lib/modules/modules.load.recovery; \
++						for MODULE in $(BOARD_VENDOR_RAMDISK_RECOVERY_MODULES_LOAD_LINEAGE); do \
++							NAME=$$(basename $$MODULE .ko); \
++							if [ -n "$$(find $(KERNEL_VENDOR_RAMDISK_MODULES_OUT)/lib/modules -type f -name $$NAME'.ko')" ]; then \
++								echo "$$NAME" >> $(KERNEL_VENDOR_RAMDISK_MODULES_OUT)/lib/modules/modules.load.recovery; \
++							fi; \
++						done; \
++					) \
+ 				fi; \
+ 			) \
+ 			$(if $(RECOVERY_KERNEL_MODULES)$(RECOVERY_KERNEL_MODULES_FINDER),\

@@ -1,0 +1,63 @@
+diff --git a/packages/apps/Settings/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreference.kt b/packages/apps/Settings/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreference.kt
+index 913207039f8..c91dab5f1be 100644
+--- a/packages/apps/Settings/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreference.kt
++++ b/packages/apps/Settings/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreference.kt
+@@ -65,8 +65,18 @@ class LineageVersionDetailPreference :
+         preference.onPreferenceClickListener = this
+     }
+ 
+-    override fun getSummary(context: Context): CharSequence =
+-        SystemProperties.get(LINEAGE_VERSION_PROPERTY, context.getString(R.string.unknown));
++    override fun getSummary(context: Context): CharSequence {
++        val kaeruVersion = SystemProperties.get(KAERU_VERSION_PROPERTY, "")
++        if (kaeruVersion.isNotEmpty()) {
++            val baseVersion = SystemProperties.get(LINEAGE_BUILD_VERSION_PROPERTY, "")
++            return if (baseVersion.isNotEmpty()) {
++                "Ry\u016b KaeruOS $kaeruVersion (based on LineageOS $baseVersion)"
++            } else {
++                "Ry\u016b KaeruOS $kaeruVersion"
++            }
++        }
++        return SystemProperties.get(LINEAGE_VERSION_PROPERTY, context.getString(R.string.unknown))
++    }
+ 
+     // return true swallows the click event, while return false will start the intent
+     override fun onPreferenceClick(preference: Preference): Boolean {
+@@ -106,6 +116,8 @@ class LineageVersionDetailPreference :
+         const val DELAY_TIMER_MILLIS = 500L
+ 
+         const val LINEAGE_VERSION_PROPERTY: String = "ro.lineage.version"
++        const val LINEAGE_BUILD_VERSION_PROPERTY: String = "ro.lineage.build.version"
++        const val KAERU_VERSION_PROPERTY: String = "ro.kaeru.version"
+ 
+         const val PLATLOGO_PACKAGE_NAME: String = "org.lineageos.lineageparts"
+         const val PLATLOGO_ACTIVITY_CLASS: String = PLATLOGO_PACKAGE_NAME + ".logo.PlatLogoActivity"
+diff --git a/packages/apps/Settings/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreferenceController.java b/packages/apps/Settings/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreferenceController.java
+index b98ab96bfaf..7beb3872f51 100644
+--- a/packages/apps/Settings/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreferenceController.java
++++ b/packages/apps/Settings/src/com/android/settings/deviceinfo/firmwareversion/LineageVersionDetailPreferenceController.java
+@@ -43,6 +43,8 @@ public class LineageVersionDetailPreferenceController extends BasePreferenceCont
+     private static final int ACTIVITY_TRIGGER_COUNT = 3;
+ 
+     private static final String KEY_LINEAGE_VERSION_PROP = "ro.lineage.version";
++    private static final String KEY_LINEAGE_BUILD_VERSION_PROP = "ro.lineage.build.version";
++    private static final String KEY_KAERU_VERSION_PROP = "ro.kaeru.version";
+ 
+     private static final String PLATLOGO_PACKAGE_NAME = "org.lineageos.lineageparts";
+     private static final String PLATLOGO_ACTIVITY_CLASS =
+@@ -77,6 +79,15 @@ public class LineageVersionDetailPreferenceController extends BasePreferenceCont
+ 
+     @Override
+     public CharSequence getSummary() {
++        final String kaeruVersion = SystemProperties.get(KEY_KAERU_VERSION_PROP, "");
++        if (!TextUtils.isEmpty(kaeruVersion)) {
++            final String baseVersion = SystemProperties.get(KEY_LINEAGE_BUILD_VERSION_PROP, "");
++            if (!TextUtils.isEmpty(baseVersion)) {
++                return "Ry\u016b KaeruOS " + kaeruVersion
++                        + " (based on LineageOS " + baseVersion + ")";
++            }
++            return "Ry\u016b KaeruOS " + kaeruVersion;
++        }
+         return SystemProperties.get(KEY_LINEAGE_VERSION_PROP,
+                 mContext.getString(R.string.unknown));
+     }

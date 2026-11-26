@@ -1,0 +1,17 @@
+diff --git a/aeraui/platform/aera_backend.cpp b/aeraui/platform/aera_backend.cpp
+index 97f6f14..94bc1de 100644
+--- a/aeraui/platform/aera_backend.cpp
++++ b/aeraui/platform/aera_backend.cpp
+@@ -2436,7 +2436,11 @@ bool RecoverySetAppearanceMode(AppearanceMode mode) {
+ }
+ std::string RecoveryWallpaperPath() {
+   LoadAeraPreferencesIfAvailable();
+-  const std::string path = DataManager::GetStrValue("aera_wallpaper_path");
++  std::string path = DataManager::GetStrValue("aera_wallpaper_path");
++  // Ryu KaeruOS: the ROM's artwork is the wallpaper until one is picked in Settings
++  // (shipped in the ramdisk by build-froggerpro.sh).
++  static constexpr char kRomWallpaper[] = "/system/etc/aera/ryu_kaeruos_wallpaper.jpg";
++  if (path.empty() && access(kRomWallpaper, R_OK) == 0) path = kRomWallpaper;
+   const bool valid = path.size() <= 4096 &&
+       std::none_of(path.begin(), path.end(), [](unsigned char character) {
+         return character < 32 || character == 127;

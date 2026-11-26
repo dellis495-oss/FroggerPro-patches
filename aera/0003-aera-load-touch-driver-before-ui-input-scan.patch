@@ -1,0 +1,16 @@
+diff --git a/twrp.cpp b/twrp.cpp
+index 0bc2293..fc7f61c 100644
+--- a/twrp.cpp
++++ b/twrp.cpp
+@@ -677,6 +677,11 @@ int main(int argc, char **argv) {
+ 	printf("Starting the UI...\n");
+     // Capture before native UI, installers or live fastbootd can write ABL.
+     aeraui::RecoveryCaptureEfispAblBaseline();
++	// FroggerPro: runatboot.sh insmods the touchscreen driver (ft3683g/focaltech_fts) when the
++	// ramdisk didn't load it. ev_init() in gui_init() scans /dev/input once and never rescans,
++	// so a touch device registered after this point is never opened (touch dead in recovery).
++	// Run it before the UI; the later calls skip drivers that are already bound.
++	TWFunc::RunFoxScript("/system/bin/runatboot.sh", "");
+ 	gui_init();
+ 
+ 	if (!startup.Get_Fastboot_Mode()) PartitionManager.Setup_Fstab_Partitions(true);

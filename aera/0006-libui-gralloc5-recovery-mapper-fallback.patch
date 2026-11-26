@@ -1,0 +1,23 @@
+diff --git a/libs/ui/Gralloc5.cpp b/libs/ui/Gralloc5.cpp
+index 2143f79..f37b1ef 100644
+--- a/libs/ui/Gralloc5.cpp
++++ b/libs/ui/Gralloc5.cpp
+@@ -97,6 +97,18 @@ static void *loadIMapperLibrary() {
+             std::string lib_name = "mapper." + mapperSuffix + ".so";
+             so = android_load_sphal_library(lib_name.c_str(), RTLD_LOCAL | RTLD_NOW);
+         }
++#if defined(__ANDROID_RECOVERY__)
++        // The recovery variant of libbinder compiles openDeclaredPassthroughHal() to
++        // always return nullptr, so without this every GraphicBufferMapper user in
++        // recovery (e.g. the Adreno EGL driver) aborts with "gralloc-mapper is missing".
++        if (!so) {
++            std::string lib_name = "mapper." + mapperSuffix + ".so";
++            so = android_load_sphal_library(lib_name.c_str(), RTLD_LOCAL | RTLD_NOW);
++            if (so) {
++                ALOGI("Loaded %s directly (recovery fallback)", lib_name.c_str());
++            }
++        }
++#endif
+         if (!so) {
+             ALOGE("Failed to load mapper.%s.so", mapperSuffix.c_str());
+         }
