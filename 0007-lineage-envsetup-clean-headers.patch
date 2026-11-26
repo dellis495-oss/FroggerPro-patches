@@ -1,0 +1,41 @@
+Capture vendor/lineage envsetup brunch -j forwarding and clean_headers sched_param fix
+
+Preserves local vendor/lineage build fixes across repo sync.
+
+diff --git a/vendor/lineage/build/envsetup.sh b/vendor/lineage/build/envsetup.sh
+index 7a8d1d97..173a94c6 100644
+--- a/vendor/lineage/build/envsetup.sh
++++ b/vendor/lineage/build/envsetup.sh
+@@ -30,9 +30,18 @@ function check_product()
+ 
+ function brunch()
+ {
+-    breakfast $*
++    local mka_args=()
++    local breakfast_args=()
++    for arg in "$@"; do
++        if [[ "$arg" =~ ^-j[0-9]*$ ]]; then
++            mka_args+=("$arg")
++        else
++            breakfast_args+=("$arg")
++        fi
++    done
++    breakfast "${breakfast_args[@]}"
+     if [ $? -eq 0 ]; then
+-        mka bacon
++        mka "${mka_args[@]}" bacon
+     else
+         echo "No such item in brunch menu. Try 'breakfast'"
+         return 1
+diff --git a/vendor/lineage/tools/clean_headers.sh b/vendor/lineage/tools/clean_headers.sh
+index 3a12160c..ae4c07b4 100755
+--- a/vendor/lineage/tools/clean_headers.sh
++++ b/vendor/lineage/tools/clean_headers.sh
+@@ -7,3 +7,7 @@ export ANDROID_BUILD_TOP="$PWD"
+     "$1/usr/include/asm/signal.h" \
+     "$1/usr/include/asm-generic/signal.h" \
+     "$1/usr/include/linux/eventpoll.h"
++
++if [ -f "$1/usr/include/linux/sched/types.h" ]; then
++    sed -i '/^struct sched_param {/,/^};/d' "$1/usr/include/linux/sched/types.h"
++fi

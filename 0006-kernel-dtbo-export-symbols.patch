@@ -1,0 +1,24 @@
+Enable dtc -@ (__symbols__) for all .dtbo targets in scripts/Makefile.lib
+
+Qualcomm techpack and board DTBOs merged via fdtoverlay / fdtoverlaymerge must
+export __symbols__ so downstream board overlays resolve fixups (sde_cesta,
+sde_dp, mdss_mdp, adsp_loader, cam_cci0, fsa4480, pm8550_gpios, etc.) cleanly
+at merge time and in ABL.
+
+diff --git a/device/nothing/FroggerPro-kernel/android_kernel_msm-6.6_nothing_sm7750/scripts/Makefile.lib b/device/nothing/FroggerPro-kernel/android_kernel_msm-6.6_nothing_sm7750/scripts/Makefile.lib
+index 3fda3d93a365..7bbe697bdcd1 100644
+--- a/device/nothing/FroggerPro-kernel/android_kernel_msm-6.6_nothing_sm7750/scripts/Makefile.lib
++++ b/device/nothing/FroggerPro-kernel/android_kernel_msm-6.6_nothing_sm7750/scripts/Makefile.lib
+@@ -377,8 +377,11 @@ endif
+ 
+ DTC_FLAGS += $(DTC_FLAGS_$(basetarget))
+ 
+-# Set -@ if the target is a base DTB that overlay is applied onto
++# Set -@ if the target is a base DTB that overlay is applied onto, or a DTBO
++# (Qualcomm techpack and board DTBOs merged via fdtoverlay/fdtoverlaymerge must
++# export __symbols__ so downstream board overlays resolve fixups cleanly in ABL).
+ DTC_FLAGS += $(if $(filter $(patsubst $(obj)/%,%,$@), $(base-dtb-y)), -@)
++DTC_FLAGS += $(if $(filter %.dtbo, $@), -@)
+ 
+ # Generate an assembly file to wrap the output of the device tree compiler
+ quiet_cmd_wrap_S_dtb = WRAP    $@

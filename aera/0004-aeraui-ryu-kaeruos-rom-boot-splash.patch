@@ -1,0 +1,165 @@
+diff --git a/aeraui/scenes/boot_scene.cpp b/aeraui/scenes/boot_scene.cpp
+index 3ca68e3..d74cdfc 100644
+--- a/aeraui/scenes/boot_scene.cpp
++++ b/aeraui/scenes/boot_scene.cpp
+@@ -422,9 +422,146 @@ void PrepareArrow(BootContext *boot) {
+   boot->arrow_descriptor.data = boot->arrow_pixels;
+ }
+ 
++#if __has_include("ryu_kaeruos_splash.inc")
++// Ryu KaeruOS ROM splash (FroggerPro patches/aera/0004). When the ROM tree provides the
++// splash, recovery opens on it instead of the AERA logo assembly: fade/zoom in, breathe
++// while recovery starts, fade out, then the usual kBootComplete hand-off. AERA's own
++// branding stays on the About, fastboot and power screens.
++#include "ryu_kaeruos_splash.inc"
++#define AERA_HAS_ROM_SPLASH 1
++
++constexpr int32_t kRomSplashSize = 880;
++const lv_image_dsc_t kRomSplashImage = {
++    .header = {.magic = LV_IMAGE_HEADER_MAGIC,
++               .cf = LV_COLOR_FORMAT_ARGB8888,
++               .flags = 0,
++               .w = kRomSplashSize,
++               .h = kRomSplashSize,
++               .stride = kRomSplashSize * 4},
++    .data_size = sizeof(_ryu_kaeruos_splash_raw),
++    .data = _ryu_kaeruos_splash_raw,
++};
++
++struct RomSplash {
++  ActionCallback callback;
++  void *context;
++  lv_obj_t *screen;
++  lv_obj_t *image;
++  int32_t base_scale;
++  bool intro_complete;
++  bool ready;
++  bool exiting;
++};
++RomSplash *g_rom_splash = nullptr;
++
++void SetRomSplashOpa(void *var, int32_t value) {
++  lv_obj_set_style_image_opa(static_cast<lv_obj_t *>(var), static_cast<lv_opa_t>(value), 0);
++}
++
++void SetRomSplashScale(void *var, int32_t value) {
++  lv_image_set_scale(static_cast<lv_obj_t *>(var), static_cast<uint32_t>(value));
++}
++
++void RomSplashDone(lv_anim_t *animation) {
++  auto *splash = static_cast<RomSplash *>(lv_anim_get_user_data(animation));
++  if (splash == nullptr || splash->callback == nullptr) return;
++  splash->callback(Action::kBootComplete, splash->context);
++}
++
++void StartRomSplashOutro(RomSplash *splash) {
++  if (splash == nullptr || splash->exiting) return;
++  splash->exiting = true;
++  lv_anim_delete(splash->image, SetRomSplashOpa);
++  lv_anim_t fade;
++  lv_anim_init(&fade);
++  lv_anim_set_var(&fade, splash->image);
++  lv_anim_set_values(&fade, lv_obj_get_style_image_opa(splash->image, LV_PART_MAIN), LV_OPA_TRANSP);
++  lv_anim_set_duration(&fade, 280);
++  lv_anim_set_path_cb(&fade, lv_anim_path_ease_in);
++  lv_anim_set_exec_cb(&fade, SetRomSplashOpa);
++  lv_anim_set_user_data(&fade, splash);
++  lv_anim_set_completed_cb(&fade, RomSplashDone);
++  lv_anim_start(&fade);
++}
++
++void RomSplashIntroDone(lv_anim_t *animation) {
++  auto *splash = static_cast<RomSplash *>(lv_anim_get_user_data(animation));
++  if (splash == nullptr || splash->exiting) return;
++  splash->intro_complete = true;
++  if (splash->ready) {
++    StartRomSplashOutro(splash);
++    return;
++  }
++  // Hold still until the backend is ready: a static image costs no redraws, while a
++  // looping fade re-scales the full splash every frame in software (~13 fps).
++}
++
++void DeleteRomSplash(lv_event_t *event) {
++  auto *splash = static_cast<RomSplash *>(lv_event_get_user_data(event));
++  if (splash == nullptr) return;
++  if (splash->image != nullptr && lv_obj_is_valid(splash->image)) {
++    lv_anim_delete(splash->image, SetRomSplashOpa);
++    lv_anim_delete(splash->image, SetRomSplashScale);
++  }
++  if (g_rom_splash == splash) g_rom_splash = nullptr;
++  lv_free(splash);
++}
++
++void BuildRomSplash(lv_obj_t *screen, ActionCallback callback, void *context) {
++  auto *splash = static_cast<RomSplash *>(lv_malloc(sizeof(RomSplash)));
++  std::memset(splash, 0, sizeof(RomSplash));
++  splash->callback = callback;
++  splash->context = context;
++  splash->screen = screen;
++  g_rom_splash = splash;
++
++  auto *display = lv_display_get_default();
++  const int32_t width = lv_display_get_horizontal_resolution(display);
++  splash->base_scale = width * 94 / 100 * LV_SCALE_NONE / kRomSplashSize;
++
++  lv_obj_add_event_cb(screen, DeleteRomSplash, LV_EVENT_DELETE, splash);
++  lv_obj_set_user_data(screen, splash);
++  Screen(screen);
++  lv_obj_set_style_bg_color(screen, lv_color_make(6, 10, 13), 0);  // the artwork's background
++  lv_obj_set_style_bg_opa(screen, LV_OPA_COVER, 0);
++
++  splash->image = lv_image_create(screen);
++  lv_image_set_src(splash->image, &kRomSplashImage);
++  lv_image_set_pivot(splash->image, kRomSplashSize / 2, kRomSplashSize / 2);
++  lv_image_set_antialias(splash->image, true);
++  lv_obj_center(splash->image);
++  lv_obj_set_style_image_opa(splash->image, LV_OPA_TRANSP, 0);
++  lv_image_set_scale(splash->image, splash->base_scale * 92 / 100);
++
++  lv_anim_t fade;
++  lv_anim_init(&fade);
++  lv_anim_set_var(&fade, splash->image);
++  lv_anim_set_values(&fade, LV_OPA_TRANSP, LV_OPA_COVER);
++  lv_anim_set_duration(&fade, 650);
++  lv_anim_set_path_cb(&fade, lv_anim_path_ease_out);
++  lv_anim_set_exec_cb(&fade, SetRomSplashOpa);
++  lv_anim_start(&fade);
++
++  lv_anim_t zoom;
++  lv_anim_init(&zoom);
++  lv_anim_set_var(&zoom, splash->image);
++  lv_anim_set_values(&zoom, splash->base_scale * 92 / 100, splash->base_scale);
++  lv_anim_set_duration(&zoom, 900);
++  lv_anim_set_path_cb(&zoom, lv_anim_path_ease_out);
++  lv_anim_set_exec_cb(&zoom, SetRomSplashScale);
++  lv_anim_set_user_data(&zoom, splash);
++  lv_anim_set_completed_cb(&zoom, RomSplashIntroDone);
++  lv_anim_start(&zoom);
++}
++#endif  // __has_include("ryu_kaeruos_splash.inc")
++
+ }  // namespace
+ 
+ void BuildBootScene(lv_obj_t *screen, ActionCallback callback, void *context) {
++#ifdef AERA_HAS_ROM_SPLASH
++  BuildRomSplash(screen, callback, context);
++  return;
++#endif
+   auto *boot = static_cast<BootContext *>(lv_malloc(sizeof(BootContext)));
+   std::memset(boot, 0, sizeof(BootContext));
+   boot->callback = callback;
+@@ -509,6 +646,13 @@ void BuildBootScene(lv_obj_t *screen, ActionCallback callback, void *context) {
+ 
+ void CompleteBootScene(lv_obj_t *screen) {
+   if (screen == nullptr) return;
++#ifdef AERA_HAS_ROM_SPLASH
++  if (g_rom_splash != nullptr && g_rom_splash->screen == screen) {
++    g_rom_splash->ready = true;
++    if (g_rom_splash->intro_complete) StartRomSplashOutro(g_rom_splash);
++    return;
++  }
++#endif
+   auto *boot = static_cast<BootContext *>(lv_obj_get_user_data(screen));
+   if (boot == nullptr || boot->exiting) return;
+   boot->ready = true;

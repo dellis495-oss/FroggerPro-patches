@@ -1,0 +1,30 @@
+--- a/build/make/core/Makefile
++++ b/build/make/core/Makefile
+@@ -6413,6 +6413,13 @@
+ $(BUILT_TARGET_FILES_DIR): PRIVATE_RECOVERY_OUT := VENDOR_BOOT
+ else
+ $(BUILT_TARGET_FILES_DIR): PRIVATE_RECOVERY_OUT := RECOVERY
++
++# FroggerPro: a device that builds its own recovery.img (BOARD_CUSTOM_BOOTIMG_MK, e.g. a
++# prebuilt custom recovery) can ship that image in target files, and so in A/B OTA payloads,
++# instead of the AOSP recovery that add_img_to_target_files would rebuild from RECOVERY/.
++ifeq (true,$(BOARD_COPY_RECOVERY_IMAGE_TO_TARGET_FILES))
++$(BUILT_TARGET_FILES_DIR): $(INSTALLED_RECOVERYIMAGE_TARGET)
++endif
+ endif
+ 
+ ifeq ($(AB_OTA_UPDATER),true)
+@@ -7226,6 +7233,13 @@
+ ifeq (true,$(PRODUCT_USE_DYNAMIC_PARTITIONS))
+ 	$(call dump-dynamic-partitions-info, $(zip_root)/META/dynamic_partitions_info.txt)
+ endif
++ifeq (true,$(BOARD_COPY_RECOVERY_IMAGE_TO_TARGET_FILES))
++ifdef INSTALLED_RECOVERYIMAGE_TARGET
++	@# add_img_to_target_files reuses IMAGES/recovery.img instead of rebuilding it.
++	$(hide) mkdir -p $(zip_root)/IMAGES
++	$(hide) cp $(INSTALLED_RECOVERYIMAGE_TARGET) $(zip_root)/IMAGES/recovery.img
++endif
++endif
+ 	PATH=$(INTERNAL_USERIMAGES_BINARY_PATHS):$$PATH MKBOOTIMG=$(MKBOOTIMG) \
+ 	    $(ADD_IMG_TO_TARGET_FILES) -a -v -p $(HOST_OUT) $(zip_root)
+ ifeq ($(BUILD_QEMU_IMAGES),true)

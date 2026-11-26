@@ -1,0 +1,1022 @@
+diff --git a/packages/apps/LineageParts/res/layout/contributors_view.xml b/packages/apps/LineageParts/res/layout/contributors_view.xml
+index cc36567..805892b 100644
+--- a/packages/apps/LineageParts/res/layout/contributors_view.xml
++++ b/packages/apps/LineageParts/res/layout/contributors_view.xml
+@@ -1,69 +1,231 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <!--
+      SPDX-FileCopyrightText: 2015 The CyanogenMod Project
++     SPDX-FileCopyrightText: The LineageOS Project
++     SPDX-FileCopyrightText: Ryū KaeruOS Project
+      SPDX-License-Identifier: Apache-2.0
+ -->
+-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     android:layout_width="match_parent"
+-    android:layout_height="match_parent">
+-
+-    <ImageView
+-        android:id="@+id/contributors_cloud_image"
+-        android:layout_width="match_parent"
+-        android:layout_height="match_parent"
+-        android:contentDescription="@string/contributors_cloud_fragment_title"
+-        android:visibility="gone"/>
++    android:layout_height="match_parent"
++    android:orientation="vertical">
+ 
++    <!-- Segmented 2-tab bar: Ryū KaeruOS · SRI | LineageOS -->
+     <LinearLayout
+-        android:id="@+id/contributors_cloud_loading"
+-        android:layout_width="wrap_content"
++        android:id="@+id/contributors_tab_bar"
++        android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+-        android:orientation="vertical"
+-        android:layout_gravity="center"
+-        android:visibility="visible">
++        android:background="#0D141D"
++        android:baselineAligned="false"
++        android:orientation="horizontal">
+ 
+-        <ProgressBar
+-            android:layout_width="wrap_content"
++        <LinearLayout
++            android:id="@+id/contributors_tab_sri"
++            android:layout_width="0dp"
+             android:layout_height="wrap_content"
+-            android:indeterminateOnly="true"
+-            android:layout_gravity="center_horizontal"/>
++            android:layout_weight="1"
++            android:background="?android:attr/selectableItemBackground"
++            android:clickable="true"
++            android:focusable="true"
++            android:gravity="center"
++            android:orientation="vertical">
+ 
+-        <TextView
+-            android:layout_width="wrap_content"
+-            android:layout_height="wrap_content"
+-            android:layout_marginTop="8dp"
+-            android:layout_gravity="center_horizontal"
+-            android:text="@string/contributors_cloud_loading_message">
+-        </TextView>
+-    </LinearLayout>
++            <TextView
++                android:id="@+id/contributors_tab_sri_label"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:paddingTop="14dp"
++                android:paddingBottom="11dp"
++                android:singleLine="true"
++                android:text="@string/contributors_tab_sri"
++                android:textColor="#3DDC84"
++                android:textSize="14sp"
++                android:textStyle="bold" />
+ 
+-    <LinearLayout
+-        android:id="@+id/contributors_cloud_failed"
+-        android:layout_width="wrap_content"
+-        android:layout_height="wrap_content"
+-        android:orientation="vertical"
+-        android:layout_gravity="center"
+-        android:visibility="gone">
+-
+-        <ImageView
+-            android:layout_width="64dp"
+-            android:layout_height="64dp"
+-            android:src="@drawable/ic_warning"
+-            android:contentDescription="@string/contributors_cloud_failed_message"
+-            android:layout_gravity="center_horizontal"/>
+-
+-        <TextView
+-            android:layout_width="wrap_content"
++            <View
++                android:id="@+id/contributors_tab_sri_indicator"
++                android:layout_width="match_parent"
++                android:layout_height="3dp"
++                android:background="#3DDC84" />
++        </LinearLayout>
++
++        <LinearLayout
++            android:id="@+id/contributors_tab_lineage"
++            android:layout_width="0dp"
+             android:layout_height="wrap_content"
+-            android:layout_marginTop="8dp"
+-            android:layout_gravity="center_horizontal"
+-            android:text="@string/contributors_cloud_failed_message">
+-        </TextView>
++            android:layout_weight="1"
++            android:background="?android:attr/selectableItemBackground"
++            android:clickable="true"
++            android:focusable="true"
++            android:gravity="center"
++            android:orientation="vertical">
++
++            <TextView
++                android:id="@+id/contributors_tab_lineage_label"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:paddingTop="14dp"
++                android:paddingBottom="11dp"
++                android:singleLine="true"
++                android:text="@string/contributors_tab_lineage"
++                android:textColor="#8C9BAE"
++                android:textSize="14sp"
++                android:textStyle="bold" />
++
++            <View
++                android:id="@+id/contributors_tab_lineage_indicator"
++                android:layout_width="match_parent"
++                android:layout_height="3dp"
++                android:background="#3DDC84"
++                android:visibility="invisible" />
++        </LinearLayout>
+     </LinearLayout>
+ 
+-    <ListView
+-        android:id="@+id/contributors_cloud_search_results"
++    <View
+         android:layout_width="match_parent"
+-        android:layout_height="match_parent"
+-        android:visibility="gone" />
+-</FrameLayout>
++        android:layout_height="1dp"
++        android:background="#203042" />
++
++    <FrameLayout
++        android:layout_width="match_parent"
++        android:layout_height="0dp"
++        android:layout_weight="1">
++
++        <!-- Tab 1: Ryū KaeruOS · SRI Steady Reaping Inc -->
++        <ScrollView
++            android:id="@+id/contributors_sri_container"
++            android:layout_width="match_parent"
++            android:layout_height="match_parent"
++            android:background="#070B0F"
++            android:fillViewport="true"
++            android:visibility="visible">
++
++            <LinearLayout
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:gravity="center"
++                android:orientation="vertical"
++                android:padding="20dp">
++
++                <ImageView
++                    android:id="@+id/contributors_sri_banner"
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:adjustViewBounds="true"
++                    android:contentDescription="@string/contributors_tab_sri"
++                    android:scaleType="fitCenter" />
++
++                <TextView
++                    android:id="@+id/contributors_sri_title"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:layout_marginTop="24dp"
++                    android:gravity="center"
++                    android:text="SRI · Steady Reaping Inc"
++                    android:textColor="#EAEFF4"
++                    android:textSize="20sp"
++                    android:textStyle="bold" />
++
++                <TextView
++                    android:id="@+id/contributors_sri_subtitle"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:layout_marginTop="6dp"
++                    android:gravity="center"
++                    android:letterSpacing="0.06"
++                    android:text="Ryū KaeruOS · Nothing Phone (4a) Pro · KISS"
++                    android:textColor="#3DDC84"
++                    android:textSize="13sp"
++                    android:textStyle="bold" />
++
++                <TextView
++                    android:id="@+id/contributors_sri_maintainer"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:layout_marginTop="10dp"
++                    android:gravity="center"
++                    android:text="Maintainer: reaps-ellz"
++                    android:textColor="#8C9BAE"
++                    android:textSize="14sp" />
++
++                <TextView
++                    android:id="@+id/contributors_sri_foss"
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:layout_marginTop="20dp"
++                    android:gravity="center"
++                    android:paddingStart="12dp"
++                    android:paddingEnd="12dp"
++                    android:text="Built on open source: LineageOS, Kali Linux, BlackArch, Alpine, Athena OS, KernelSU-Next &amp; AOSP."
++                    android:textColor="#6E7E91"
++                    android:textSize="12sp" />
++            </LinearLayout>
++        </ScrollView>
++
++        <!-- Tab 2: Upstream LineageOS Interactive Contributors Cloud -->
++        <FrameLayout
++            android:id="@+id/contributors_lineage_container"
++            android:layout_width="match_parent"
++            android:layout_height="match_parent"
++            android:visibility="gone">
++
++            <ImageView
++                android:id="@+id/contributors_cloud_image"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:contentDescription="@string/contributors_cloud_fragment_title"
++                android:visibility="gone" />
++
++            <LinearLayout
++                android:id="@+id/contributors_cloud_loading"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:layout_gravity="center"
++                android:orientation="vertical"
++                android:visibility="visible">
++
++                <ProgressBar
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:layout_gravity="center_horizontal"
++                    android:indeterminateOnly="true" />
++
++                <TextView
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:layout_gravity="center_horizontal"
++                    android:layout_marginTop="8dp"
++                    android:text="@string/contributors_cloud_loading_message" />
++            </LinearLayout>
++
++            <LinearLayout
++                android:id="@+id/contributors_cloud_failed"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:layout_gravity="center"
++                android:orientation="vertical"
++                android:visibility="gone">
++
++                <ImageView
++                    android:layout_width="64dp"
++                    android:layout_height="64dp"
++                    android:layout_gravity="center_horizontal"
++                    android:contentDescription="@string/contributors_cloud_failed_message"
++                    android:src="@drawable/ic_warning" />
++
++                <TextView
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:layout_gravity="center_horizontal"
++                    android:layout_marginTop="8dp"
++                    android:text="@string/contributors_cloud_failed_message" />
++            </LinearLayout>
++
++            <ListView
++                android:id="@+id/contributors_cloud_search_results"
++                android:layout_width="match_parent"
++                android:layout_height="match_parent"
++                android:visibility="gone" />
++        </FrameLayout>
++    </FrameLayout>
++</LinearLayout>
+diff --git a/packages/apps/LineageParts/res/values/strings.xml b/packages/apps/LineageParts/res/values/strings.xml
+index 92ae00d..d2eb641 100644
+--- a/packages/apps/LineageParts/res/values/strings.xml
++++ b/packages/apps/LineageParts/res/values/strings.xml
+@@ -538,6 +538,8 @@
+ 
+     <!-- Contributors cloud activity -->
+     <string name="contributors_cloud_fragment_title">Contributors</string>
++    <string name="contributors_tab_sri">Ryū KaeruOS · SRI</string>
++    <string name="contributors_tab_lineage">LineageOS</string>
+     <string name="contributors_cloud_loading_message">Loading contributors data\u2026</string>
+     <string name="contributors_cloud_failed_message">Cannot load contributors data</string>
+     <string name="contributor_info_menu">Contributor info</string>
+diff --git a/packages/apps/LineageParts/src/org/lineageos/lineageparts/contributors/ContributorsCloudFragment.java b/packages/apps/LineageParts/src/org/lineageos/lineageparts/contributors/ContributorsCloudFragment.java
+index 247c6c4..9f987eb 100644
+--- a/packages/apps/LineageParts/src/org/lineageos/lineageparts/contributors/ContributorsCloudFragment.java
++++ b/packages/apps/LineageParts/src/org/lineageos/lineageparts/contributors/ContributorsCloudFragment.java
+@@ -1,6 +1,7 @@
+ /*
+  * SPDX-FileCopyrightText: 2015 The CyanogenMod Project
+  * SPDX-FileCopyrightText: The LineageOS Project
++ * SPDX-FileCopyrightText: Ryū KaeruOS Project
+  * SPDX-License-Identifier: Apache-2.0
+  */
+ 
+@@ -18,7 +19,10 @@ import android.database.Cursor;
+ import android.database.SQLException;
+ import android.database.sqlite.SQLiteDatabase;
+ import android.graphics.Bitmap;
++import android.graphics.BitmapFactory;
+ import android.graphics.Canvas;
++import android.graphics.Color;
++import android.graphics.Outline;
+ import android.graphics.Paint;
+ import android.graphics.Rect;
+ import android.os.Bundle;
+@@ -35,6 +39,7 @@ import android.view.MenuInflater;
+ import android.view.MenuItem;
+ import android.view.View;
+ import android.view.ViewGroup;
++import android.view.ViewOutlineProvider;
+ import android.view.WindowManager;
+ import android.view.animation.LinearInterpolator;
+ import android.widget.ArrayAdapter;
+@@ -71,9 +76,30 @@ public class ContributorsCloudFragment extends Fragment implements SearchView.On
+     private static final String TAG = "ContributorsCloud";
+ 
+     private static final String DB_NAME = "contributors.db";
++    private static final String BANNER_PATH = "/product/etc/kaeru-branding/contributors-sri.jpg";
+ 
+     private static final String STATE_SELECTED_CONTRIBUTOR = "state_selected_contributor";
++    private static final String STATE_ACTIVE_TAB = "state_active_tab";
+ 
++    private static final int TAB_SRI = 0;
++    private static final int TAB_LINEAGE = 1;
++
++    private static final int COLOR_TAB_ACTIVE = Color.parseColor("#3DDC84");
++    private static final int COLOR_TAB_INACTIVE = Color.parseColor("#8C9BAE");
++
++    private static final String KEY_SRI = "sri_contributors";
++    private static final String KEY_PREFIX = "contributor_";
++
++    // Tab bar & SRI showcase views
++    private TextView mTabSriLabel;
++    private TextView mTabLineageLabel;
++    private View mTabSriIndicator;
++    private View mTabLineageIndicator;
++    private View mSriContainer;
++    private View mLineageContainer;
++    private ImageView mSriBannerView;
++
++    // Upstream LineageOS contributors cloud views
+     private ContributorsCloudViewController mViewController;
+     private ImageView mImageView;
+     private View mLoadingView;
+@@ -82,6 +108,12 @@ public class ContributorsCloudFragment extends Fragment implements SearchView.On
+     private ContributorsAdapter mSearchAdapter;
+ 
+     private SQLiteDatabase mDatabase;
++    private ExecutorService mExecutor;
++
++    private int mActiveTab = TAB_SRI;
++    private boolean mLineageCloudLoaded = false;
++    private boolean mLineageCloudLoading = false;
++    private boolean mLineageCloudReady = false;
+ 
+     private int mTotalContributors;
+     private int mTotalCommits;
+@@ -99,8 +131,6 @@ public class ContributorsCloudFragment extends Fragment implements SearchView.On
+ 
+     private Handler mHandler;
+ 
+-    private static final String KEY_PREFIX = "contributor_";
+-
+     private static class ViewInfo {
+         Bitmap mBitmap;
+         float mFocusX;
+@@ -157,27 +187,42 @@ public class ContributorsCloudFragment extends Fragment implements SearchView.On
+         }
+ 
+         public void execute() {
+-            mLoadingView.setAlpha(1f);
++            mLineageCloudLoading = true;
++            if (mLoadingView != null) {
++                mLoadingView.setAlpha(1f);
++            }
++
++            final Context context = getActivity();
++            if (context == null || mExecutor == null || mExecutor.isShutdown()) {
++                mLineageCloudLoading = false;
++                return;
++            }
+ 
+-            ExecutorService executor = Executors.newSingleThreadExecutor();
+-            Handler handler = new Handler(Looper.getMainLooper());
+-            executor.execute(() -> {
++            mExecutor.execute(() -> {
+                 Boolean result = Boolean.FALSE;
+                 try {
+-                    loadContributorsInfo(getActivity());
+-                    loadUserInfo(getActivity());
+-                    mViewInfo = generateViewInfo(requireActivity(), mSelectedContributor);
++                    loadContributorsInfo(context);
++                    loadUserInfo(context);
++                    mViewInfo = generateViewInfo(context, mSelectedContributor);
+                     if (mViewInfo != null && mViewInfo.mBitmap != null) {
+                         result = Boolean.TRUE;
+                     }
+-
+                 } catch (Exception ex) {
+                     Log.e(TAG, "Failed to generate cloud bitmap", ex);
+                 }
+ 
+                 final Boolean finalResult = result;
+-                handler.post(() -> {
++                mHandler.post(() -> {
++                    mLineageCloudLoading = false;
++                    if (!isAdded() || mImageView == null || mViewController == null) {
++                        if (mViewInfo != null && mViewInfo.mBitmap != null) {
++                            mViewInfo.mBitmap.recycle();
++                        }
++                        return;
++                    }
+                     if (finalResult) {
++                        mLineageCloudLoaded = true;
++                        mLineageCloudReady = true;
+                         mImageView.setImageBitmap(mViewInfo.mBitmap);
+                         mViewController.update();
+                         if (mNotify) {
+@@ -188,6 +233,8 @@ public class ContributorsCloudFragment extends Fragment implements SearchView.On
+                             }
+                         }
+                     } else {
++                        mLineageCloudLoaded = false;
++                        mLineageCloudReady = false;
+                         mImageView.setImageBitmap(null);
+                         mViewController.update();
+                         if (mViewInfo != null && mViewInfo.mBitmap != null) {
+@@ -209,15 +256,21 @@ public class ContributorsCloudFragment extends Fragment implements SearchView.On
+     public void onCreate(Bundle savedInstanceState) {
+         super.onCreate(savedInstanceState);
+         setHasOptionsMenu(true);
++        mExecutor = Executors.newSingleThreadExecutor();
+ 
+         if (savedInstanceState != null) {
+             mSelectedContributor = savedInstanceState.getInt(STATE_SELECTED_CONTRIBUTOR, -1);
++            mActiveTab = savedInstanceState.getInt(STATE_ACTIVE_TAB, TAB_SRI);
+         }
+     }
+ 
+     @Override
+     public void onDestroy() {
+         super.onDestroy();
++        if (mExecutor != null) {
++            mExecutor.shutdownNow();
++            mExecutor = null;
++        }
+         if (mDatabase != null && mDatabase.isOpen()) {
+             try {
+                 mDatabase.close();
+@@ -231,6 +284,7 @@ public class ContributorsCloudFragment extends Fragment implements SearchView.On
+     public void onSaveInstanceState(@NonNull Bundle outState) {
+         super.onSaveInstanceState(outState);
+         outState.putInt(STATE_SELECTED_CONTRIBUTOR, mSelectedContributor);
++        outState.putInt(STATE_ACTIVE_TAB, mActiveTab);
+     }
+ 
+     @Override
+@@ -262,33 +316,61 @@ public class ContributorsCloudFragment extends Fragment implements SearchView.On
+         mSearchView.setOnQueryTextListener(this);
+         mSearchView.setOnCloseListener(this);
+ 
+-        showMenuItems(false);
++        showMenuItems(mActiveTab == TAB_LINEAGE && mLineageCloudReady);
+     }
+ 
+     @Override
+-    public boolean onOptionsItemSelected(MenuItem item) {
++    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+         final int itemId = item.getItemId();
+         if (itemId == R.id.contributors_search) {
+             mSearchView.setQuery("", false);
+             mSelectedContributor = -1;
+ 
+-            // Load the data from the database and fill the image
++            // Reload cloud without a highlighted contributor
+             ContributorCloudLoaderTask task = new ContributorCloudLoaderTask(false, false);
+             task.execute();
++            return true;
+         } else if (itemId == R.id.contributor_info) {
+             showUserInfo(getActivity());
++            return true;
+         } else if (itemId == R.id.contributions_info) {
+             showContributorsInfo(getActivity());
++            return true;
+         }
+-        return super.onContextItemSelected(item);
++        return super.onOptionsItemSelected(item);
+     }
+ 
+     @Override
+-    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle state) {
++    public View onCreateView(
++            @NonNull LayoutInflater inflater, ViewGroup container, Bundle state) {
+         View v = inflater.inflate(R.layout.contributors_view, container, false);
+ 
+-        mLoadingView= v.findViewById(R.id.contributors_cloud_loading);
+-        mFailedView= v.findViewById(R.id.contributors_cloud_failed);
++        // Tab bar
++        View tabSri = v.findViewById(R.id.contributors_tab_sri);
++        View tabLineage = v.findViewById(R.id.contributors_tab_lineage);
++        mTabSriLabel = v.findViewById(R.id.contributors_tab_sri_label);
++        mTabLineageLabel = v.findViewById(R.id.contributors_tab_lineage_label);
++        mTabSriIndicator = v.findViewById(R.id.contributors_tab_sri_indicator);
++        mTabLineageIndicator = v.findViewById(R.id.contributors_tab_lineage_indicator);
++        mSriContainer = v.findViewById(R.id.contributors_sri_container);
++        mLineageContainer = v.findViewById(R.id.contributors_lineage_container);
++
++        // SRI banner setup
++        mSriBannerView = v.findViewById(R.id.contributors_sri_banner);
++        float radiusPx = TypedValue.applyDimension(
++                TypedValue.COMPLEX_UNIT_DIP, 16f, getResources().getDisplayMetrics());
++        mSriBannerView.setOutlineProvider(new ViewOutlineProvider() {
++            @Override
++            public void getOutline(View view, Outline outline) {
++                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), radiusPx);
++            }
++        });
++        mSriBannerView.setClipToOutline(true);
++        loadSriBannerAsync();
++
++        // Upstream LineageOS contributors cloud setup
++        mLoadingView = v.findViewById(R.id.contributors_cloud_loading);
++        mFailedView = v.findViewById(R.id.contributors_cloud_failed);
+         mImageView = v.findViewById(R.id.contributors_cloud_image);
+         mViewController = new ContributorsCloudViewController(mImageView);
+         mViewController.setMaximumScale(20f);
+@@ -303,13 +385,59 @@ public class ContributorsCloudFragment extends Fragment implements SearchView.On
+             onContributorSelected(contributor);
+         });
+ 
+-        // Load the data from the database and fill the image
+-        ContributorCloudLoaderTask task = new ContributorCloudLoaderTask(true, false);
+-        task.execute();
++        tabSri.setOnClickListener(view -> selectTab(TAB_SRI));
++        tabLineage.setOnClickListener(view -> selectTab(TAB_LINEAGE));
++
++        // Restore active tab (defaults to Ryū KaeruOS · SRI; LineageOS cloud lazy-loads on switch)
++        selectTab(mActiveTab);
+ 
+         return v;
+     }
+ 
++    private void loadSriBannerAsync() {
++        new Thread(() -> {
++            Bitmap bmp = BitmapFactory.decodeFile(BANNER_PATH);
++            if (bmp != null && mHandler != null) {
++                mHandler.post(() -> {
++                    if (isAdded() && mSriBannerView != null) {
++                        mSriBannerView.setImageBitmap(bmp);
++                    } else {
++                        bmp.recycle();
++                    }
++                });
++            }
++        }).start();
++    }
++
++    private void selectTab(int tab) {
++        mActiveTab = tab;
++        final boolean isSri = (tab == TAB_SRI);
++
++        mSriContainer.setVisibility(isSri ? View.VISIBLE : View.GONE);
++        mLineageContainer.setVisibility(isSri ? View.GONE : View.VISIBLE);
++
++        mTabSriLabel.setTextColor(isSri ? COLOR_TAB_ACTIVE : COLOR_TAB_INACTIVE);
++        mTabLineageLabel.setTextColor(isSri ? COLOR_TAB_INACTIVE : COLOR_TAB_ACTIVE);
++        mTabSriIndicator.setVisibility(isSri ? View.VISIBLE : View.INVISIBLE);
++        mTabLineageIndicator.setVisibility(isSri ? View.INVISIBLE : View.VISIBLE);
++
++        if (isSri) {
++            showMenuItems(false);
++        } else {
++            if (!mLineageCloudLoaded && !mLineageCloudLoading) {
++                mLoadingView.setVisibility(View.VISIBLE);
++                mFailedView.setVisibility(View.GONE);
++                mImageView.setVisibility(View.GONE);
++                mSearchResults.setVisibility(View.GONE);
++                ContributorCloudLoaderTask task =
++                        new ContributorCloudLoaderTask(true, mSelectedContributor != -1);
++                task.execute();
++            } else {
++                showMenuItems(mLineageCloudReady);
++            }
++        }
++    }
++
+     @Override
+     public void onStart() {
+         super.onStart();
+@@ -317,9 +445,24 @@ public class ContributorsCloudFragment extends Fragment implements SearchView.On
+         Bundle args = getArguments();
+         if (args != null) {
+             String c = args.getString(PartsActivity.EXTRA_FRAGMENT_ARG_KEY);
+-            if (c != null && c.startsWith(KEY_PREFIX)) {
+-                onContributorSelected(Integer.parseInt(c.substring(KEY_PREFIX.length())));
+-                args.remove(PartsActivity.EXTRA_FRAGMENT_ARG_KEY);
++            if (c != null) {
++                if (c.startsWith(KEY_PREFIX)) {
++                    try {
++                        int contributorId = Integer.parseInt(c.substring(KEY_PREFIX.length()));
++                        args.remove(PartsActivity.EXTRA_FRAGMENT_ARG_KEY);
++                        mSelectedContributor = contributorId;
++                        if (mActiveTab != TAB_LINEAGE) {
++                            selectTab(TAB_LINEAGE);
++                        } else if (mLineageCloudLoaded) {
++                            onContributorSelected(contributorId);
++                        }
++                    } catch (NumberFormatException ex) {
++                        Log.w(TAG, "Invalid contributor arg key: " + c);
++                    }
++                } else if (KEY_SRI.equals(c)) {
++                    args.remove(PartsActivity.EXTRA_FRAGMENT_ARG_KEY);
++                    selectTab(TAB_SRI);
++                }
+             }
+         }
+     }
+@@ -338,10 +481,12 @@ public class ContributorsCloudFragment extends Fragment implements SearchView.On
+     public boolean onMenuItemActionCollapse(MenuItem item) {
+         if (item.getItemId() == mSearchMenuItem.getItemId()) {
+             animateFadeOutFadeIn(mSearchResults, mImageView);
+-            if (mSelectedContributor != -1) {
+-                mContributorInfoMenuItem.setVisible(true);
++            if (mActiveTab == TAB_LINEAGE && mLineageCloudReady) {
++                if (mSelectedContributor != -1) {
++                    mContributorInfoMenuItem.setVisible(true);
++                }
++                mContributionsInfoMenuItem.setVisible(true);
+             }
+-            mContributionsInfoMenuItem.setVisible(true);
+         }
+         return true;
+     }
+@@ -380,8 +525,10 @@ public class ContributorsCloudFragment extends Fragment implements SearchView.On
+             mContributionsInfoMenuItem.setVisible(visible);
+         }
+         if (!visible) {
+-            mSearchView.setQuery("", false);
+-            if (mSearchMenuItem != null) {
++            if (mSearchView != null) {
++                mSearchView.setQuery("", false);
++            }
++            if (mSearchMenuItem != null && mSearchMenuItem.isActionViewExpanded()) {
+                 mSearchMenuItem.collapseActionView();
+             }
+         }
+@@ -390,13 +537,17 @@ public class ContributorsCloudFragment extends Fragment implements SearchView.On
+     private void onLoadCloudDataSuccess(float focusX, float focusY) {
+         animateFadeOutFadeIn(mLoadingView.getVisibility() == View.VISIBLE
+                 ? mLoadingView : mSearchResults, mImageView);
+-        showMenuItems(true);
++        showMenuItems(mActiveTab == TAB_LINEAGE);
+ 
+         // Navigate to contributor?
+         if (focusX != -1 && focusY != -1) {
+             mViewController.setZoomTransitionDuration(2500);
+             mViewController.setScale(10, focusX, focusY, true);
+-            mHandler.postDelayed(() -> mViewController.setZoomTransitionDuration(-1), 2500);
++            mHandler.postDelayed(() -> {
++                if (mViewController != null) {
++                    mViewController.setZoomTransitionDuration(-1);
++                }
++            }, 2500);
+         }
+     }
+ 
+@@ -460,7 +611,9 @@ public class ContributorsCloudFragment extends Fragment implements SearchView.On
+         // Extract original image size
+         Cursor c = db.rawQuery("select value from info where key = ?;", new String[]{"orig_size"});
+         if (c == null || !c.moveToFirst()) {
+-            // We don't have a valid cursor reference
++            if (c != null) {
++                c.close();
++            }
+             return null;
+         }
+         int osize = c.getInt(0);
+@@ -469,7 +622,6 @@ public class ContributorsCloudFragment extends Fragment implements SearchView.On
+         // Query the metadata table to extract all the commits information
+         c = db.rawQuery("select id, name, x, y, r, fs from metadata;", null);
+         if (c == null) {
+-            // We don't have a valid cursor reference
+             return null;
+         }
+         try {
+@@ -482,7 +634,7 @@ public class ContributorsCloudFragment extends Fragment implements SearchView.On
+             Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
+ 
+             // Create a bitmap large enough to hold the cloud (use large bitmap when available)
+-            int bsize = hasLargeHeap() ? 2048 : 1024;
++            int bsize = hasLargeHeap(context) ? 2048 : 1024;
+             bitmap = Bitmap.createBitmap(bsize, bsize, Bitmap.Config.ARGB_8888);
+             Canvas canvas = new Canvas(bitmap);
+ 
+@@ -524,7 +676,7 @@ public class ContributorsCloudFragment extends Fragment implements SearchView.On
+                         canvas.rotate(-90, x, y);
+                     } else {
+                         // Vertical (+90 rotation)
+-                        canvas.translate(h/2, -h);
++                        canvas.translate(h / 2, -h);
+                         canvas.rotate(90, x, y);
+                     }
+                     canvas.drawText(name, x, y, paint);
+@@ -535,22 +687,28 @@ public class ContributorsCloudFragment extends Fragment implements SearchView.On
+                 if (selectedId == id) {
+                     int iw = mImageView.getWidth();
+                     int ih = mImageView.getHeight();
+-                    int cx = iw / 2;
+-                    int cy = ih / 2;
+-                    int cbx = bsize / 2;
+-                    int cby = bsize / 2;
+-                    float cw;
+-                    float ch;
+-                    if (r == 0) {
+-                        cw = translate(w, bsize, Math.min(iw, ih)) / 2;
+-                        ch = translate(h, bsize, Math.min(iw, ih)) / 2;
+-                    } else {
+-                        cw = translate(h, bsize, Math.min(iw, ih)) / 2;
+-                        ch = translate(w, bsize, Math.min(iw, ih)) / 2;
++                    if (iw <= 0 || ih <= 0) {
++                        iw = mLineageContainer.getWidth();
++                        ih = mLineageContainer.getHeight();
+                     }
++                    if (iw > 0 && ih > 0) {
++                        int cx = iw / 2;
++                        int cy = ih / 2;
++                        int cbx = bsize / 2;
++                        int cby = bsize / 2;
++                        float cw;
++                        float ch;
++                        if (r == 0) {
++                            cw = translate(w, bsize, Math.min(iw, ih)) / 2;
++                            ch = translate(h, bsize, Math.min(iw, ih)) / 2;
++                        } else {
++                            cw = translate(h, bsize, Math.min(iw, ih)) / 2;
++                            ch = translate(w, bsize, Math.min(iw, ih)) / 2;
++                        }
+ 
+-                    focusX = cx + translate(x - cbx, bsize, iw) + cw;
+-                    focusY = cy + translate(y - cby, bsize, ih) + ch;
++                        focusX = cx + translate(x - cbx, bsize, iw) + cw;
++                        focusY = cy + translate(y - cby, bsize, ih) + ch;
++                    }
+                 }
+             }
+ 
+@@ -583,10 +741,12 @@ public class ContributorsCloudFragment extends Fragment implements SearchView.On
+                         // Ignore
+                     }
+                 }
++                mDatabase = null;
+ 
+                 if (retryCopyIfOpenFails) {
+                     extractContributorsCloudDatabase(context);
+                     mDatabase = getDatabase(context, false);
++                    return mDatabase;
+                 }
+             }
+ 
+@@ -601,35 +761,36 @@ public class ContributorsCloudFragment extends Fragment implements SearchView.On
+         mTotalCommits = -1;
+         mLastUpdate = -1;
+ 
+-        // Open the database
+         SQLiteDatabase db = getDatabase(context, true);
+         if (db == null) {
+-            // We don't have a valid database reference
+             return;
+         }
+ 
+-        // Total contributors
+         Cursor c = db.rawQuery("select count(*) from metadata where id > 0;", null);
+         if (c == null || !c.moveToFirst()) {
+-            // We don't have a valid cursor reference
++            if (c != null) {
++                c.close();
++            }
+             return;
+         }
+         mTotalContributors = c.getInt(0);
+         c.close();
+ 
+-        // Total commits
+         c = db.rawQuery("select sum(commits) from metadata where id > 0;", null);
+         if (c == null || !c.moveToFirst()) {
+-            // We don't have a valid cursor reference
++            if (c != null) {
++                c.close();
++            }
+             return;
+         }
+         mTotalCommits = c.getInt(0);
+         c.close();
+ 
+-        // Last update
+         c = db.rawQuery("select value from info where key = ?;", new String[]{"date"});
+         if (c == null || !c.moveToFirst()) {
+-            // We don't have a valid cursor reference
++            if (c != null) {
++                c.close();
++            }
+             return;
+         }
+         mLastUpdate = c.getLong(0);
+@@ -637,19 +798,18 @@ public class ContributorsCloudFragment extends Fragment implements SearchView.On
+     }
+ 
+     private void loadUserInfo(Context context) {
+-        // Open the database
+         SQLiteDatabase db = getDatabase(context, true);
+         if (db == null) {
+-            // We don't have a valid database reference
+             return;
+         }
+ 
+-        // Total contributors
+         String[] args = new String[]{String.valueOf(mSelectedContributor)};
+-        Cursor c = db.rawQuery("select m1.name, m1.username, m1.commits " +
+-                               "from metadata as m1 where m1.id = ?;", args);
++        Cursor c = db.rawQuery("select m1.name, m1.username, m1.commits "
++                + "from metadata as m1 where m1.id = ?;", args);
+         if (c == null || !c.moveToFirst()) {
+-            // We don't have a valid cursor reference
++            if (c != null) {
++                c.close();
++            }
+             return;
+         }
+         mContributorName = c.getString(0);
+@@ -659,6 +819,9 @@ public class ContributorsCloudFragment extends Fragment implements SearchView.On
+     }
+ 
+     private void showUserInfo(Context context) {
++        if (context == null) {
++            return;
++        }
+         NumberFormat nf = NumberFormat.getNumberInstance(Locale.getDefault());
+         String name = mContributorName != null ? mContributorName : "-";
+         String nick = mContributorNick != null ? mContributorNick : "-";
+@@ -669,11 +832,13 @@ public class ContributorsCloudFragment extends Fragment implements SearchView.On
+         builder.setMessage(Html.fromHtml(getString(R.string.contributor_info_msg,
+                 name, nick, commits), Html.FROM_HTML_MODE_LEGACY));
+         builder.setPositiveButton(android.R.string.ok, null);
+-        AlertDialog dialog = builder.create();
+-        dialog.show();
++        builder.create().show();
+     }
+ 
+     private void showContributorsInfo(Context context) {
++        if (context == null) {
++            return;
++        }
+         NumberFormat nf = NumberFormat.getNumberInstance(Locale.getDefault());
+         java.text.DateFormat df = DateFormat.getLongDateFormat(context);
+         java.text.DateFormat tf = DateFormat.getTimeFormat(context);
+@@ -689,25 +854,23 @@ public class ContributorsCloudFragment extends Fragment implements SearchView.On
+         builder.setMessage(Html.fromHtml(getString(R.string.contributions_info_msg,
+                 totalContributors, totalCommits, lastUpdate), Html.FROM_HTML_MODE_LEGACY));
+         builder.setPositiveButton(android.R.string.ok, null);
+-        AlertDialog dialog = builder.create();
+-        dialog.show();
++        builder.create().show();
+     }
+ 
+     private List<ContributorsDataHolder> performFilter(Context context, String query) {
+-        // Open the database
++        if (context == null) {
++            return new ArrayList<>();
++        }
+         SQLiteDatabase db = getDatabase(context, false);
+         if (db == null) {
+-            // We don't have a valid database reference
+             return new ArrayList<>();
+         }
+ 
+-        // Total contributors
+         String[] args = new String[]{query.replaceAll("\\|", "")};
+-        Cursor c = db.rawQuery("select id, name || case when username is null then '' " +
+-                "else ' <'||username||'>' end contributor from metadata where lower(filter) like " +
+-                "lower('%' || ? || '%') and id > 0 order by commits desc", args);
++        Cursor c = db.rawQuery("select id, name || case when username is null then '' "
++                + "else ' <'||username||'>' end contributor from metadata where lower(filter) like "
++                + "lower('%' || ? || '%') and id > 0 order by commits desc", args);
+         if (c == null) {
+-            // We don't have a valid cursor reference
+             return new ArrayList<>();
+         }
+         List<ContributorsDataHolder> results = new ArrayList<>();
+@@ -734,41 +897,33 @@ public class ContributorsCloudFragment extends Fragment implements SearchView.On
+         }
+     }
+ 
+-    private boolean hasLargeHeap() {
+-        ActivityManager am = requireActivity().getSystemService(ActivityManager.class);
+-        return am.getMemoryClass() >= 96;
++    private boolean hasLargeHeap(Context context) {
++        ActivityManager am = context.getSystemService(ActivityManager.class);
++        return am != null && am.getMemoryClass() >= 96;
+     }
+ 
+     private float translate(float v, int ssize, int dsize) {
+         return (v * dsize) / ssize;
+     }
+ 
+-
+     public static void extractContributorsCloudDatabase(Context context) {
+-        final int BUFFER = 1024;
+-        InputStream is = null;
+-        OutputStream os;
++        final int BUFFER = 4096;
+         File databasePath = context.getDatabasePath(DB_NAME);
+-        try {
++        File parent = databasePath.getParentFile();
++        if (parent != null && !parent.exists()) {
+             //noinspection ResultOfMethodCallIgnored
+-            databasePath.getParentFile().mkdir();
+-            is = context.getResources().getAssets().open(DB_NAME, AssetManager.ACCESS_BUFFER);
+-            os = new FileOutputStream(databasePath);
+-            int read = -1;
++            parent.mkdirs();
++        }
++        try (InputStream is = context.getResources().getAssets()
++                        .open(DB_NAME, AssetManager.ACCESS_BUFFER);
++             OutputStream os = new FileOutputStream(databasePath)) {
++            int read;
+             byte[] data = new byte[BUFFER];
+             while ((read = is.read(data, 0, BUFFER)) != -1) {
+                 os.write(data, 0, read);
+             }
+         } catch (IOException ex) {
+-            Log.e(TAG, "Failed to extract contributors database");
+-        } finally {
+-            if (is != null) {
+-                try {
+-                    is.close();
+-                } catch (IOException ex) {
+-                    // Ignore
+-                }
+-            }
++            Log.e(TAG, "Failed to extract contributors database", ex);
+         }
+     }
+ 
+@@ -777,33 +932,41 @@ public class ContributorsCloudFragment extends Fragment implements SearchView.On
+ 
+                 @Override
+                 public List<SearchIndexableRaw> getRawDataToIndex(Context context) {
++                    List<SearchIndexableRaw> result = new ArrayList<>();
++
++                    SearchIndexableRaw sri = new SearchIndexableRaw(context);
++                    sri.key = KEY_SRI;
++                    sri.rank = 10;
++                    sri.title = "SRI — Steady Reaping Inc";
++                    result.add(sri);
+ 
+-                    // Index the top 100 contributors, for fun :)
++                    // Index the top 100 LineageOS contributors when the database is available
+                     File dbPath = context.getDatabasePath(DB_NAME);
+-                    SQLiteDatabase db;
++                    SQLiteDatabase db = null;
+                     try {
+                         db = SQLiteDatabase.openDatabase(dbPath.getAbsolutePath(),
+                                 null, SQLiteDatabase.OPEN_READONLY);
++                        try (Cursor c = db.rawQuery(
++                                "select id, username from metadata order by commits desc limit 100;",
++                                null)) {
++                            while (c.moveToNext()) {
++                                SearchIndexableRaw raw = new SearchIndexableRaw(context);
++                                raw.key = KEY_PREFIX + c.getString(0);
++                                raw.rank = 10;
++                                raw.title = c.getString(1);
++                                result.add(raw);
++                            }
++                        }
+                     } catch (Exception e) {
+-                        Log.e(TAG, e.getMessage(), e);
+-                        return null;
+-                    }
+-
+-                    List<SearchIndexableRaw> result = new ArrayList<>();
+-                    try (Cursor c = db.rawQuery(
+-                            "select id, username from metadata order by commits desc limit 100;",
+-                            null)) {
+-                        while (c.moveToNext()) {
+-                            SearchIndexableRaw raw = new SearchIndexableRaw(context);
+-                            raw.key = KEY_PREFIX + c.getString(0);
+-                            raw.rank = 10;
+-                            raw.title = c.getString(1);
+-                            result.add(raw);
++                        Log.w(TAG, "LineageOS contributors DB not ready for search indexing: "
++                                + e.getMessage());
++                    } finally {
++                        if (db != null) {
++                            db.close();
+                         }
+                     }
+-                    db.close();
+ 
+                     return result;
+                 }
+-    };
++            };
+ }

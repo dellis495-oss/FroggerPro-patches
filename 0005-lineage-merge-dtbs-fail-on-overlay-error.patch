@@ -1,0 +1,23 @@
+Fail merge_dtbs.py if any ufdt_apply_overlay validation check fails
+
+Previously merge_dtbs.py iterated over ThreadPoolExecutor futures without calling
+future.result(), silently swallowing CalledProcessError when ufdt_apply_overlay
+failed (e.g. missing symbols in base DTB) and allowing broken dtb.img/dtbo.img
+to ship and hang the device in ABL.
+
+diff --git a/vendor/lineage/build/tools/merge_dtbs.py b/vendor/lineage/build/tools/merge_dtbs.py
+index 836be1a9..02261a02 100755
+--- a/vendor/lineage/build/tools/merge_dtbs.py
++++ b/vendor/lineage/build/tools/merge_dtbs.py
+@@ -585,6 +585,11 @@ def main():
+ 			futures[future] = (base, dtbo, idx + 1)
+ 		for future in as_completed(futures):
+ 			base, dtbo, task_id = futures[future]
++			try:
++				future.result()
++			except Exception:
++				logging.error('Overlay validation failed for base %s + dtbo %s', base.filename, dtbo.filename)
++				raise
+ 
+ if __name__ == "__main__":
+ 	main()

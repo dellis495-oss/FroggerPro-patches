@@ -1,0 +1,46 @@
+From: FroggerPro build fixes
+Subject: [PATCH] audio-kernel: build machine_dlkm (sun.c) for CONFIG_SND_SOC_SUN
+
+asoc/Kbuild had no SUN rules, so the sm7750 ASoC machine driver was
+never rebuilt for the 6.6.143 kernel. With no machine_dlkm there is no
+sound card, the QTI audio HAL waits forever for it, audioserver never
+publishes, and boot stalls on the Lineage boot animation. Mirrors
+Qualcomm audio_modules.bzl (CONFIG_SND_SOC_SUN -> sun.c).
+---
+diff --git a/device/nothing/FroggerPro-kernel/android_kernel_msm-6.6_nothing_sm7750/vendor/qcom/opensource/audio-kernel/asoc/Kbuild b/device/nothing/FroggerPro-kernel/android_kernel_msm-6.6_nothing_sm7750/vendor/qcom/opensource/audio-kernel/asoc/Kbuild
+index fe6677bcbca1..7194cc0ae278 100644
+--- a/device/nothing/FroggerPro-kernel/android_kernel_msm-6.6_nothing_sm7750/vendor/qcom/opensource/audio-kernel/asoc/Kbuild
++++ b/device/nothing/FroggerPro-kernel/android_kernel_msm-6.6_nothing_sm7750/vendor/qcom/opensource/audio-kernel/asoc/Kbuild
+@@ -75,6 +75,10 @@ ifeq ($(KERNEL_BUILD), 0)
+ 		include $(AUDIO_ROOT)/config/pineappleauto.conf
+ 		INCS    +=  -include $(AUDIO_ROOT)/config/pineappleautoconf.h
+ 	endif
++	ifeq ($(CONFIG_ARCH_SUN), y)
++		include $(AUDIO_ROOT)/config/sunauto.conf
++		INCS    +=  -include $(AUDIO_ROOT)/config/sunautoconf.h
++	endif
+ 	ifeq ($(CONFIG_ARCH_LITO), y)
+ 		include $(AUDIO_ROOT)/config/litoauto.conf
+ 		export
+@@ -197,6 +201,11 @@ ifdef CONFIG_SND_SOC_PINEAPPLE
+ 	MACHINE_OBJS += pineapple.o
+ endif
+ 
++# for SUN sound card driver
++ifdef CONFIG_SND_SOC_SUN
++	MACHINE_OBJS += sun.o
++endif
++
+ # for HOLI sound card driver
+ ifdef CONFIG_SND_SOC_HOLI
+ 	MACHINE_OBJS += holi.o
+@@ -294,6 +303,9 @@ machine_dlkm-y := $(MACHINE_OBJS)
+ obj-$(CONFIG_SND_SOC_PINEAPPLE) += machine_dlkm.o
+ machine_dlkm-y := $(MACHINE_OBJS)
+ 
++obj-$(CONFIG_SND_SOC_SUN) += machine_dlkm.o
++machine_dlkm-y := $(MACHINE_OBJS)
++
+ obj-$(CONFIG_SND_SOC_HOLI) += machine_dlkm.o
+ machine_dlkm-y := $(MACHINE_OBJS)
+ 

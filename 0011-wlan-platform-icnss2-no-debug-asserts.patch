@@ -1,0 +1,33 @@
+From: FroggerPro build fixes
+Subject: [PATCH] wlan/platform: build icnss2/cnss2 without debug asserts
+
+Lineage builds the wlan platform without QC Android.mk, so the Makefile
+enables CONFIG_ICNSS2_DEBUG/CONFIG_CNSS2_DEBUG. ICNSS_ASSERT() then BUG()s:
+in AERA recovery (modem down) icnss_setup_dms_mac() cannot get the DMS MAC
+and the kernel panics ~22 s after boot. Production sun_gki_defconfig has
+neither flag.
+---
+diff --git a/device/nothing/FroggerPro-kernel/android_kernel_msm-6.6_nothing_sm7750/vendor/qcom/opensource/wlan/platform/Makefile b/device/nothing/FroggerPro-kernel/android_kernel_msm-6.6_nothing_sm7750/vendor/qcom/opensource/wlan/platform/Makefile
+index b0beb9966ff5..68f1f57cfc4b 100644
+--- a/device/nothing/FroggerPro-kernel/android_kernel_msm-6.6_nothing_sm7750/vendor/qcom/opensource/wlan/platform/Makefile
++++ b/device/nothing/FroggerPro-kernel/android_kernel_msm-6.6_nothing_sm7750/vendor/qcom/opensource/wlan/platform/Makefile
+@@ -20,7 +20,7 @@ else ifeq ($(USE_EXTERNAL_CONFIGS),)
+ KBUILD_OPTIONS += CONFIG_CNSS_OUT_OF_TREE=y
+ KBUILD_OPTIONS += CONFIG_CNSS2=m
+ KBUILD_OPTIONS += CONFIG_CNSS2_QMI=y
+-KBUILD_OPTIONS += CONFIG_CNSS2_DEBUG=y
++# KBUILD_OPTIONS += CONFIG_CNSS2_DEBUG=y  (FroggerPro: off, matches production)
+ KBUILD_OPTIONS += CONFIG_CNSS_QMI_SVC=m
+ KBUILD_OPTIONS += CONFIG_CNSS_PLAT_IPC_QMI_SVC=m
+ KBUILD_OPTIONS += CONFIG_CNSS_GENL=m
+@@ -32,7 +32,9 @@ endif
+ ifneq ($(CONFIG_EXCLUDE_ICNSS),y)
+ KBUILD_OPTIONS += CONFIG_ICNSS2=m
+ KBUILD_OPTIONS += CONFIG_ICNSS2_QMI=y
+-KBUILD_OPTIONS += CONFIG_ICNSS2_DEBUG=y
++# FroggerPro: debug off to match QC production icnss2/sun_gki_defconfig. With it on,
++# ICNSS_ASSERT() is BUG(): no DMS MAC (modem down, e.g. in recovery) panics the phone.
++# KBUILD_OPTIONS += CONFIG_ICNSS2_DEBUG=y
+ endif
+ endif
+ 

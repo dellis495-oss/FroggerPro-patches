@@ -1,0 +1,30 @@
+diff --git a/frameworks/native/libs/binder/IServiceManager.cpp b/frameworks/native/libs/binder/IServiceManager.cpp
+index c9ca646..55b13b1 100644
+--- a/frameworks/native/libs/binder/IServiceManager.cpp
++++ b/frameworks/native/libs/binder/IServiceManager.cpp
+@@ -58,6 +58,10 @@
+ #include <vndksupport/linker.h>
+ #endif
+ 
++#if defined(__ANDROID__) && defined(__ANDROID_RECOVERY__)
++#include <dlfcn.h>
++#endif
++
+ #include "Static.h"
+ #include "Utils.h"
+ 
+@@ -564,6 +568,14 @@ void* openDeclaredPassthroughHal(const String16& interface, const String16& inst
+                                         String8(*updatableViaApex).c_str(), flag);
+     }
+     return android_load_sphal_library(String8(libraryName).c_str(), flag);
++#elif defined(__ANDROID__) && defined(__ANDROID_RECOVERY__)
++    // FroggerPro/AERA: recovery has no VINTF-backed isDeclared() and no sphal
++    // namespace, and returning nullptr here makes libui's Gralloc5 fail to load
++    // the AIDL mapper, so GraphicBufferMapper aborts ("gralloc-mapper is missing")
++    // as soon as the Adreno EGL driver starts. Recovery runs in one linker
++    // namespace with /vendor/lib64/hw on LD_LIBRARY_PATH, so load it directly.
++    String16 libraryName = interface + String16(".") + instance + String16(".so");
++    return dlopen(String8(libraryName).c_str(), flag);
+ #else
+     (void)interface;
+     (void)instance;
