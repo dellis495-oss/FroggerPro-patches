@@ -611,7 +611,7 @@ new file mode 100644
 index 0000000000..7d4cf50eea
 --- /dev/null
 +++ b/packages/apps/Launcher3/src/com/android/launcher3/allapps/KaeruDrawerPrefs.java
-@@ -0,0 +1,332 @@
+@@ -0,0 +1,335 @@
 +/*
 + * Copyright (C) 2026 Ryū KaeruOS
 + *
@@ -690,7 +690,7 @@ index 0000000000..7d4cf50eea
 +    private static final Map<String, String> DEFAULT_PKG_CATEGORY = new HashMap<>();
 +    static {
 +        // Kaeru Suite
-+        DEFAULT_PKG_CATEGORY.put("org.froggerpro.chroots", CAT_KAERU);
++        DEFAULT_PKG_CATEGORY.put("org.froggerpro.ryuheart", CAT_KAERU);
 +        DEFAULT_PKG_CATEGORY.put("org.froggerpro.files", CAT_KAERU);
 +        DEFAULT_PKG_CATEGORY.put("org.froggerpro.glyph", CAT_KAERU);
 +        DEFAULT_PKG_CATEGORY.put("org.froggerpro.osint", CAT_KAERU);
@@ -710,6 +710,9 @@ index 0000000000..7d4cf50eea
 +        DEFAULT_PKG_CATEGORY.put("com.vrem.wifianalyzer", CAT_RECON);
 +        DEFAULT_PKG_CATEGORY.put("de.seemoo.at_tracking_detection.release", CAT_RECON);
 +        DEFAULT_PKG_CATEGORY.put("com.android.gpstest.osmdroid", CAT_RECON);
++        DEFAULT_PKG_CATEGORY.put("com.offsec.nethunter", CAT_RECON);
++        DEFAULT_PKG_CATEGORY.put("com.offsec.nhterm", CAT_RECON);
++        DEFAULT_PKG_CATEGORY.put("com.offsec.nethunter.kex", CAT_RECON);
 +        // Vault & Audit
 +        DEFAULT_PKG_CATEGORY.put("com.kunzisoft.keepass.libre", CAT_VAULT);
 +        DEFAULT_PKG_CATEGORY.put("com.beemdevelopment.aegis", CAT_VAULT);

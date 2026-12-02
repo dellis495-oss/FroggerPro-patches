@@ -1,0 +1,27 @@
+diff --git a/art/runtime/native/dalvik_system_ZygoteHooks.cc b/art/runtime/native/dalvik_system_ZygoteHooks.cc
+index 3af197866b..d3c9dc898f 100644
+--- a/art/runtime/native/dalvik_system_ZygoteHooks.cc
++++ b/art/runtime/native/dalvik_system_ZygoteHooks.cc
+@@ -155,6 +155,7 @@ enum {
+   DEBUG_IGNORE_APP_SIGNAL_HANDLER     = 1 << 17,
+   DISABLE_TEST_API_ENFORCEMENT_POLICY = 1 << 18,
+   PROFILEABLE                         = 1 << 24,
++  KAERU_DISABLE_JIT                   = 1 << 28,
+ 
+   // bits to shift (flags & HIDDEN_API_ENFORCEMENT_POLICY_MASK) by to get a value
+   // corresponding to hiddenapi::EnforcementPolicy
+@@ -203,6 +204,14 @@ static uint32_t EnableDebugFeatures(uint32_t runtime_flags) {
+     runtime_flags &= ~DEBUG_ALWAYS_JIT;
+   }
+ 
++  if ((runtime_flags & KAERU_DISABLE_JIT) != 0) {
++    jit::JitOptions* jit_options = runtime->GetJITOptions();
++    if (jit_options != nullptr) {
++      jit_options->SetUseJitCompilation(false);
++    }
++    runtime_flags &= ~KAERU_DISABLE_JIT;
++  }
++
+   bool needs_non_debuggable_classes = false;
+   if ((runtime_flags & DEBUG_JAVA_DEBUGGABLE) != 0) {
+     runtime->AddCompilerOption("--debuggable");

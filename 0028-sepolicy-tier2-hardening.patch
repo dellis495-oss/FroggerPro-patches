@@ -1,0 +1,27 @@
+diff --git a/system/sepolicy/private/genfs_contexts b/system/sepolicy/private/genfs_contexts
+index 8bbbfd8b4..50556a1fc 100644
+--- a/system/sepolicy/private/genfs_contexts
++++ b/system/sepolicy/private/genfs_contexts
+@@ -44,7 +44,9 @@ genfscon proc /sysrq-trigger u:object_r:proc_sysrq:s0
+ genfscon proc /kpageflags u:object_r:proc_kpageflags:s0
+ genfscon proc /sys/abi/swp u:object_r:proc_abi:s0
+ genfscon proc /sys/fs/pipe-max-size u:object_r:proc_pipe_conf:s0
++genfscon proc /sys/fs/protected_fifos u:object_r:proc_security:s0
+ genfscon proc /sys/fs/protected_hardlinks u:object_r:proc_security:s0
++genfscon proc /sys/fs/protected_regular u:object_r:proc_security:s0
+ genfscon proc /sys/fs/protected_symlinks u:object_r:proc_security:s0
+ genfscon proc /sys/fs/suid_dumpable u:object_r:proc_security:s0
+ genfscon proc /sys/kernel/android_bpf_ u:object_r:proc_bpf:s0
+diff --git a/system/sepolicy/private/property_contexts b/system/sepolicy/private/property_contexts
+index 38f3fea1e..5d2dea043 100644
+--- a/system/sepolicy/private/property_contexts
++++ b/system/sepolicy/private/property_contexts
+@@ -64,6 +64,8 @@ persist.nfc.            u:object_r:nfc_prop:s0
+ persist.nfc_cfg.        u:object_r:nfc_prop:s0
+ persist.debug.          u:object_r:persist_debug_prop:s0
+ persist.debug.user_mode_emulation u:object_r:system_user_mode_emulation_prop:s0
++persist.native_debug    u:object_r:system_prop:s0
++persist.kaeru.          u:object_r:system_prop:s0
+ persist.user.hsum_boot_strategy      u:object_r:hsum_boot_strategy_prop:s0
+ logd.                   u:object_r:logd_prop:s0
+ persist.logd.           u:object_r:logd_prop:s0

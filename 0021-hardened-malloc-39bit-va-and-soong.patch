@@ -1,0 +1,29 @@
+diff --git a/external/hardened_malloc/Android.bp b/external/hardened_malloc/Android.bp
+index 1cb24ee..5860bc5 100644
+--- a/external/hardened_malloc/Android.bp
++++ b/external/hardened_malloc/Android.bp
+@@ -24,7 +24,10 @@ common_cflags = [
+     "-DREGION_QUARANTINE_QUEUE_LENGTH=1024",
+     "-DREGION_QUARANTINE_SKIP_THRESHOLD=33554432", // 32MiB
+     "-DFREE_SLABS_QUARANTINE_RANDOM_LENGTH=32",
+-    "-DCONFIG_CLASS_REGION_SIZE=34359738368", // 32GiB
++    // 512MiB per class region * 2 * 49 classes = 49GiB VA reservation.
++    // Fits cleanly inside ARM64 VA_BITS=39 (512GiB user VA) while still providing
++    // 256MiB of live slabs + 256MiB of guard slabs per individual size class.
++    "-DCONFIG_CLASS_REGION_SIZE=536870912",
+     "-DN_ARENA=1",
+     "-DCONFIG_STATS=true",
+     "-DCONFIG_SELF_INIT=false",
+@@ -72,11 +75,9 @@ cc_library {
+         debuggable: {
+             cflags: ["-DCONFIG_LABEL_MEMORY=true"],
+         },
+-        device_has_arm_mte: {
+-            cflags: ["-DHAS_ARM_MTE", "-march=armv8-a+dotprod+memtag"]
+-        },
+     },
+     apex_available: [
+         "com.android.runtime",
++        "//apex_available:platform",
+     ],
+ }

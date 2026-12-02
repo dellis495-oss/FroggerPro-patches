@@ -1,0 +1,373 @@
+diff --git a/bionic/libc/Android.bp b/bionic/libc/Android.bp
+index 73cda9a61..46f4c6d76 100644
+--- a/bionic/libc/Android.bp
++++ b/bionic/libc/Android.bp
+@@ -45,6 +45,8 @@ libc_common_flags = [
+     // ever touch 0, 1, or 2 bytes into a call to memset, which was never going
+     // to amortize.)
+     "-fno-builtin",
++
++    "-DH_MALLOC_PREFIX",
+ ]
+ 
+ soong_config_module_type {
+@@ -187,22 +189,26 @@ cc_defaults {
+ cc_defaults {
+     name: "libc_native_allocator_defaults",
+ 
+-    whole_static_libs: [
+-        "libscudo",
+-    ],
+-    cflags: [
+-        "-DUSE_SCUDO",
+-    ],
+     header_libs: ["gwp_asan_headers"],
+-    product_variables: {
+-        malloc_low_memory: {
+-            cflags: ["-UUSE_SCUDO"],
+-            whole_static_libs: [
++    whole_static_libs: ["libscudo"],
++
++    multilib: {
++        lib32: {
++            cflags: ["-DUSE_SCUDO"],
++            exclude_static_libs: [
+                 "libjemalloc5",
+                 "libc_jemalloc_wrapper",
+             ],
+-            exclude_static_libs: [
+-                "libscudo",
++        },
++        lib64: {
++            srcs: [":libc_h_malloc_wrapper_src"],
++            cflags: [
++                "-DH_MALLOC_PREFIX",
++                "-DUSE_H_MALLOC",
++                "-DUSE_SCUDO",
++            ],
++            whole_static_libs: [
++                "libhardened_malloc",
+             ],
+         },
+     },
+@@ -213,12 +219,19 @@ cc_defaults {
+ cc_library_static {
+     name: "libc_jemalloc_wrapper",
+     defaults: ["libc_defaults"],
+-    srcs: ["bionic/jemalloc_wrapper.cpp"],
++    multilib: {
++        lib32: {
++            // Used to pull in the jemalloc/hardened_malloc include directory so that if the
++            // library is removed, the include directory is also removed.
++            srcs: ["bionic/jemalloc_wrapper.cpp"],
++            static_libs: ["libjemalloc5"],
++        },
++        lib64: {
++            srcs: [":libc_h_malloc_wrapper_src"],
++            static_libs: ["libhardened_malloc"],
++        },
++    },
+     cflags: ["-fvisibility=hidden"],
+-
+-    // Used to pull in the jemalloc include directory so that if the
+-    // library is removed, the include directory is also removed.
+-    static_libs: ["libjemalloc5"],
+ }
+ 
+ // ========================================================
+@@ -1535,6 +1548,11 @@ cc_library_static {
+     ],
+ }
+ 
++filegroup {
++    name: "libc_h_malloc_wrapper_src",
++    srcs: ["bionic/h_malloc_wrapper.cpp"],
++}
++
+ filegroup {
+     name: "libc_sources_shared",
+     srcs: [
+@@ -1940,6 +1958,7 @@ cc_library_headers {
+         // ... and only to these places (b/152668052)
+         "//external/arm-optimized-routines",
+         "//external/gwp_asan",
++        "//external/hardened_malloc",
+         "//external/jemalloc_new",
+         "//external/libunwind_llvm",
+         "//external/llvm-libc",
+diff --git a/bionic/libc/bionic/h_malloc_wrapper.cpp b/bionic/libc/bionic/h_malloc_wrapper.cpp
+new file mode 100644
+index 000000000..5fb0968c2
+--- /dev/null
++++ b/bionic/libc/bionic/h_malloc_wrapper.cpp
+@@ -0,0 +1,51 @@
++#include <errno.h>
++#include <malloc.h>
++#include <sys/param.h>
++#include <unistd.h>
++
++#include <private/MallocXmlElem.h>
++
++#include "h_malloc.h"
++
++__BEGIN_DECLS
++int h_malloc_info(int options, FILE* fp);
++__END_DECLS
++
++int h_malloc_info(int options, FILE* fp) {
++  if (options != 0) {
++    errno = EINVAL;
++    return -1;
++  }
++
++  fflush(fp);
++  int fd = fileno(fp);
++  MallocXmlElem root(fd, "malloc", "version=\"jemalloc-1\"");
++
++  // Dump all of the large allocations in the arenas.
++  for (size_t i = 0; i < h_mallinfo_narenas(); i++) {
++    struct mallinfo mi = h_mallinfo_arena_info(i);
++    if (mi.hblkhd != 0) {
++      MallocXmlElem arena_elem(fd, "heap", "nr=\"%d\"", i);
++      {
++        MallocXmlElem(fd, "allocated-large").Contents("%zu", mi.ordblks);
++        MallocXmlElem(fd, "allocated-huge").Contents("%zu", mi.uordblks);
++        MallocXmlElem(fd, "allocated-bins").Contents("%zu", mi.fsmblks);
++
++        size_t total = 0;
++        for (size_t j = 0; j < h_mallinfo_nbins(); j++) {
++          struct mallinfo mi = h_mallinfo_bin_info(i, j);
++          if (mi.ordblks != 0) {
++            MallocXmlElem bin_elem(fd, "bin", "nr=\"%d\"", j);
++            MallocXmlElem(fd, "allocated").Contents("%zu", mi.ordblks);
++            MallocXmlElem(fd, "nmalloc").Contents("%zu", mi.uordblks);
++            MallocXmlElem(fd, "ndalloc").Contents("%zu", mi.fordblks);
++            total += mi.ordblks;
++          }
++        }
++        MallocXmlElem(fd, "bins-total").Contents("%zu", total);
++      }
++    }
++  }
++
++  return 0;
++}
+diff --git a/bionic/libc/bionic/heap_tagging.cpp b/bionic/libc/bionic/heap_tagging.cpp
+index c7319708c..426e13a65 100644
+--- a/bionic/libc/bionic/heap_tagging.cpp
++++ b/bionic/libc/bionic/heap_tagging.cpp
+@@ -36,6 +36,8 @@
+ #include <sys/auxv.h>
+ #include <sys/prctl.h>
+ 
++extern "C" void h_malloc_disable_memory_tagging();
++
+ extern "C" void scudo_malloc_disable_memory_tagging();
+ extern "C" void scudo_malloc_set_track_allocation_stacks(int);
+ 
+@@ -73,19 +75,26 @@ void SetDefaultHeapTaggingLevel() {
+     };
+   });
+ 
+-#if defined(USE_SCUDO) && !__has_feature(hwaddress_sanitizer)
++#if !__has_feature(hwaddress_sanitizer)
+   switch (heap_tagging_level) {
+     case M_HEAP_TAGGING_LEVEL_TBI:
+     case M_HEAP_TAGGING_LEVEL_NONE:
++#if defined(USE_SCUDO)
+       scudo_malloc_disable_memory_tagging();
++#endif
++#if defined(USE_H_MALLOC)
++      h_malloc_disable_memory_tagging();
++#endif
+       break;
+     case M_HEAP_TAGGING_LEVEL_SYNC:
++#if defined(USE_SCUDO)
+       scudo_malloc_set_track_allocation_stacks(1);
++#endif
+       break;
+     default:
+       break;
+   }
+-#endif  // USE_SCUDO
++#endif
+ #endif  // aarch64
+ }
+ 
+@@ -134,6 +143,9 @@ bool SetHeapTaggingLevel(HeapTaggingLevel tag_level) {
+       }
+ #if defined(USE_SCUDO) && !__has_feature(hwaddress_sanitizer)
+       scudo_malloc_disable_memory_tagging();
++#endif
++#if defined(USE_H_MALLOC) && !__has_feature(hwaddress_sanitizer)
++      h_malloc_disable_memory_tagging();
+ #endif
+       break;
+     case M_HEAP_TAGGING_LEVEL_TBI:
+diff --git a/bionic/libc/bionic/malloc_common.cpp b/bionic/libc/bionic/malloc_common.cpp
+index 2ae9068a3..064b1257d 100644
+--- a/bionic/libc/bionic/malloc_common.cpp
++++ b/bionic/libc/bionic/malloc_common.cpp
+@@ -37,6 +37,9 @@
+ #include <errno.h>
+ #include <stdint.h>
+ #include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <unistd.h>
+ 
+ #include <platform/bionic/malloc.h>
+ #include <private/ScopedPthreadMutexLocker.h>
+@@ -363,9 +366,84 @@ static constexpr MallocDispatch __libc_malloc_default_dispatch __attribute__((un
+     Malloc(malloc_info),
+ };
+ 
++#if defined(BOTH_H_MALLOC_AND_SCUDO)
++
++#define ScudoMalloc(function)  scudo_ ## function
++
++static constexpr MallocDispatch __scudo_malloc_dispatch __attribute__((unused)) = {
++    ScudoMalloc(calloc),
++    ScudoMalloc(free),
++    ScudoMalloc(mallinfo),
++    ScudoMalloc(malloc),
++    ScudoMalloc(malloc_usable_size),
++    ScudoMalloc(memalign),
++    ScudoMalloc(posix_memalign),
++#if defined(HAVE_DEPRECATED_MALLOC_FUNCS)
++    ScudoMalloc(pvalloc),
++#endif
++    ScudoMalloc(realloc),
++    ScudoMalloc(reallocarray),
++#if defined(HAVE_DEPRECATED_MALLOC_FUNCS)
++    ScudoMalloc(valloc),
++#endif
++    ScudoMalloc(malloc_iterate),
++    ScudoMalloc(malloc_disable),
++    ScudoMalloc(malloc_enable),
++    ScudoMalloc(mallopt),
++    ScudoMalloc(aligned_alloc),
++    ScudoMalloc(malloc_info),
++};
++
++static const MallocDispatch* native_allocator_dispatch = &__libc_malloc_default_dispatch;
++
++static bool should_default_to_scudo() {
++  // Keep stack usage well below bionic's -Wframe-larger-than=2048 limit.
++  char exe_path[256];
++  ssize_t len = readlink("/proc/self/exe", exe_path, sizeof(exe_path) - 1);
++  if (len <= 0) {
++    return false;
++  }
++  exe_path[len] = '\0';
++
++  // Closed-source vendor/ODM HAL blobs (QTI camera/Morpho EIS/IMS/audio/modem) and
++  // SurfaceFlinger default to Scudo unless explicitly opted in via USE_HARDENED_MALLOC.
++  if (strncmp(exe_path, "/vendor/", 8) == 0 ||
++      strncmp(exe_path, "/odm/", 5) == 0 ||
++      strcmp(exe_path, "/system/bin/surfaceflinger") == 0) {
++    return true;
++  }
++  return false;
++}
++
++void InitNativeAllocatorDispatch(libc_globals* globals) {
++  bool hardened_impl = !should_default_to_scudo();
++
++  if (getenv("USE_HARDENED_MALLOC") != nullptr) {
++    hardened_impl = true;
++  } else if (getenv("DISABLE_HARDENED_MALLOC") != nullptr) {
++    hardened_impl = false;
++  }
++
++  const MallocDispatch* table = hardened_impl ?
++      &__libc_malloc_default_dispatch :
++      &__scudo_malloc_dispatch;
++
++  if (!hardened_impl) {
++    globals->current_dispatch_table = &__scudo_malloc_dispatch;
++    globals->default_dispatch_table = &__scudo_malloc_dispatch;
++  }
++
++  native_allocator_dispatch = table;
++}
++
++const MallocDispatch* NativeAllocatorDispatch() {
++  return native_allocator_dispatch;
++}
++#else
+ const MallocDispatch* NativeAllocatorDispatch() {
+   return &__libc_malloc_default_dispatch;
+ }
++#endif
+ 
+ #if !defined(LIBC_STATIC)
+ void MallocInitImpl(libc_globals* globals);
+@@ -378,6 +456,10 @@ __BIONIC_WEAK_FOR_NATIVE_BRIDGE
+ __LIBC_HIDDEN__ void __libc_init_malloc(libc_globals* globals) {
+ #if !defined(LIBC_STATIC)
+   MallocInitImpl(globals);
++#else
++#if defined(BOTH_H_MALLOC_AND_SCUDO)
++  InitNativeAllocatorDispatch(globals);
++#endif
+ #endif
+   const char* value = getenv("MALLOC_USE_APP_DEFAULTS");
+   if (value == nullptr || value[0] == '\0') {
+diff --git a/bionic/libc/bionic/malloc_common.h b/bionic/libc/bionic/malloc_common.h
+index 4afcc4a8d..087dc8c35 100644
+--- a/bionic/libc/bionic/malloc_common.h
++++ b/bionic/libc/bionic/malloc_common.h
+@@ -55,21 +55,27 @@ __END_DECLS
+ 
+ #else // __has_feature(hwaddress_sanitizer)
+ 
+-#if defined(USE_SCUDO)
+-
+-#include "scudo.h"
+-#define Malloc(function)  scudo_ ## function
++#ifdef __LP64__
++#ifndef USE_H_MALLOC
++#error missing USE_H_MALLOC
++#endif
+ 
+-#elif defined(USE_SCUDO_SVELTE)
++#include "h_malloc.h"
++#define Malloc(function)  h_ ## function
++__BEGIN_DECLS
++int h_malloc_info(int options, FILE* fp);
++__END_DECLS
+ 
++#if defined(USE_SCUDO)
+ #include "scudo.h"
+-#define Malloc(function)  scudo_svelte_ ## function
+-
+-#else
++void InitNativeAllocatorDispatch(libc_globals* globals);
++#endif
+ 
+-#include "jemalloc.h"
+-#define Malloc(function)  je_ ## function
++#define BOTH_H_MALLOC_AND_SCUDO
+ 
++#else // 32-bit
++#include "scudo.h"
++#define Malloc(function)  scudo_ ## function
+ #endif
+ 
+ #endif
+diff --git a/bionic/libc/bionic/malloc_common_dynamic.cpp b/bionic/libc/bionic/malloc_common_dynamic.cpp
+index dec8f9f00..97a1cba42 100644
+--- a/bionic/libc/bionic/malloc_common_dynamic.cpp
++++ b/bionic/libc/bionic/malloc_common_dynamic.cpp
+@@ -381,6 +381,10 @@ extern "C" size_t __scudo_get_stack_depot_size();
+ 
+ // Initializes memory allocation framework once per process.
+ void MallocInitImpl(libc_globals* globals) {
++#if defined(BOTH_H_MALLOC_AND_SCUDO)
++  InitNativeAllocatorDispatch(globals);
++#endif
++
+   char prop[PROP_VALUE_MAX];
+   char* options = prop;
+ 

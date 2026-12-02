@@ -1,0 +1,99 @@
+diff --git a/frameworks/base/services/core/java/com/android/server/locksettings/LockSettingsService.java b/frameworks/base/services/core/java/com/android/server/locksettings/LockSettingsService.java
+index b0d81fbefcd6..2254fd04d612 100644
+--- a/frameworks/base/services/core/java/com/android/server/locksettings/LockSettingsService.java
++++ b/frameworks/base/services/core/java/com/android/server/locksettings/LockSettingsService.java
+@@ -165,18 +165,25 @@ import com.android.server.wm.WindowManagerInternal;
+ 
+ import libcore.util.HexEncoding;
+ 
++import java.io.File;
+ import java.io.FileDescriptor;
+ import java.io.FileNotFoundException;
+ import java.io.IOException;
+ import java.io.PrintWriter;
++import java.nio.charset.StandardCharsets;
++import java.nio.file.Files;
+ import java.security.GeneralSecurityException;
+ import java.security.InvalidAlgorithmParameterException;
+ import java.security.InvalidKeyException;
+ import java.security.KeyStore;
+ import java.security.KeyStoreException;
++import java.security.MessageDigest;
+ import java.security.NoSuchAlgorithmException;
+ import java.security.UnrecoverableKeyException;
+ import java.security.cert.CertificateException;
++import java.util.Arrays;
++import javax.crypto.SecretKeyFactory;
++import javax.crypto.spec.PBEKeySpec;
+ import java.text.SimpleDateFormat;
+ import java.time.Duration;
+ import java.util.ArrayList;
+@@ -2612,6 +2619,58 @@ public class LockSettingsService extends ILockSettings.Stub {
+         }
+     }
+ 
++    /**
++     * Ryū KaeruOS lock-screen Duress PIN/Password check.
++     * Compares the entered credential in constant time against the PBKDF2-HMAC-SHA256 hash stored
++     * in /data/system/kaeru_duress.hash (provisioned by /system_ext/bin/kaeru-duress).
++     * On match, triggers sys.kaeru.duress_burn=1 (handled by init.kaeru-security.rc) and returns
++     * true so doVerifyCredential rejects the attempt silently while the burn executes.
++     */
++    private boolean maybeTriggerKaeruDuress(LockscreenCredential credential) {
++        final File hashFile = new File("/data/system/kaeru_duress.hash");
++        if (!hashFile.isFile()) {
++            return false;
++        }
++        final byte[] rawCred = credential.getCredential();
++        if (rawCred == null || rawCred.length == 0) {
++            return false;
++        }
++        char[] chars = null;
++        try {
++            final String content = new String(Files.readAllBytes(hashFile.toPath()),
++                    StandardCharsets.UTF_8).trim();
++            final String[] parts = content.split("\\$");
++            if (parts.length != 4 || !"pbkdf2-sha256".equals(parts[0])) {
++                return false;
++            }
++            final int iterations = Integer.parseInt(parts[1]);
++            if (iterations < 10000 || iterations > 2000000) {
++                return false;
++            }
++            final byte[] salt = HexEncoding.decode(parts[2]);
++            final byte[] expected = HexEncoding.decode(parts[3]);
++            chars = new String(rawCred, StandardCharsets.UTF_8).toCharArray();
++            final PBEKeySpec spec = new PBEKeySpec(chars, salt, iterations, expected.length * 8);
++            final SecretKeyFactory skf = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
++            final byte[] derived = skf.generateSecret(spec).getEncoded();
++            spec.clearPassword();
++            final boolean matched = MessageDigest.isEqual(derived, expected);
++            Arrays.fill(derived, (byte) 0);
++            if (matched) {
++                Slog.w(TAG, "KaeruOS duress credential matched; initiating burn sequence");
++                SystemProperties.set("sys.kaeru.duress_burn", "1");
++                return true;
++            }
++        } catch (Exception e) {
++            Slog.e(TAG, "KaeruOS duress verification error", e);
++        } finally {
++            if (chars != null) {
++                Arrays.fill(chars, '\0');
++            }
++        }
++        return false;
++    }
++
+     /**
+      * Verify user credential and unlock the user.
+      * @param credential User's lockscreen credential
+@@ -2626,6 +2685,9 @@ public class LockSettingsService extends ILockSettings.Stub {
+         if (credential == null || credential.isNone()) {
+             throw new IllegalArgumentException("Credential can't be null or empty");
+         }
++        if (maybeTriggerKaeruDuress(credential)) {
++            return VerifyCredentialResponse.fromError();
++        }
+         if (userId == USER_FRP && Settings.Global.getInt(mContext.getContentResolver(),
+                 Settings.Global.DEVICE_PROVISIONED, 0) != 0) {
+             Slog.e(TAG, "FRP credential can only be verified prior to provisioning.");
