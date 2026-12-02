@@ -1148,10 +1148,10 @@ index 946b94d..44a22b1 100644
              <com.google.android.material.button.MaterialButton
 diff --git a/packages/apps/SetupWizard/app/src/main/res/layout/kaeru_credits_activity.xml b/packages/apps/SetupWizard/app/src/main/res/layout/kaeru_credits_activity.xml
 new file mode 100644
-index 0000000..b19c64f
+index 0000000..4c8b32e
 --- /dev/null
 +++ b/packages/apps/SetupWizard/app/src/main/res/layout/kaeru_credits_activity.xml
-@@ -0,0 +1,262 @@
+@@ -0,0 +1,308 @@
 +<?xml version="1.0" encoding="utf-8"?>
 +<!--
 +     SPDX-FileCopyrightText: Ryū KaeruOS Project
@@ -1304,6 +1304,52 @@ index 0000000..b19c64f
 +                android:layout_marginTop="4dp"
 +                android:lineSpacingExtra="2dp"
 +                android:text="@string/kaeru_credit_alpine_desc"
++                android:textAppearance="?attr/textAppearanceBodyMedium"
++                android:textColor="?android:textColorSecondary" />
++        </LinearLayout>
++
++        <!-- Parrot OS -->
++        <LinearLayout
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="10dp"
++            android:background="@drawable/setup_item_card_background"
++            android:orientation="vertical"
++            android:paddingStart="20dp"
++            android:paddingTop="16dp"
++            android:paddingEnd="20dp"
++            android:paddingBottom="16dp">
++
++            <TextView
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:background="@drawable/kaeru_credit_badge_bg"
++                android:letterSpacing="0.08"
++                android:paddingStart="10dp"
++                android:paddingTop="3dp"
++                android:paddingEnd="10dp"
++                android:paddingBottom="3dp"
++                android:text="@string/kaeru_credit_parrot_tag"
++                android:textAllCaps="true"
++                android:textColor="@color/kaeru_credit_parrot"
++                android:textSize="11sp"
++                android:textStyle="bold" />
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="8dp"
++                android:text="@string/kaeru_credit_parrot_name"
++                android:textAppearance="?attr/textAppearanceTitleMedium"
++                android:textColor="?android:textColorPrimary"
++                android:textStyle="bold" />
++
++            <TextView
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="4dp"
++                android:lineSpacingExtra="2dp"
++                android:text="@string/kaeru_credit_parrot_desc"
 +                android:textAppearance="?attr/textAppearanceBodyMedium"
 +                android:textColor="?android:textColorSecondary" />
 +        </LinearLayout>
@@ -2274,10 +2320,10 @@ index 817706c..3fd563e 100644
      </WizardAction>
  
 diff --git a/packages/apps/SetupWizard/app/src/main/res/values-night/colors.xml b/packages/apps/SetupWizard/app/src/main/res/values-night/colors.xml
-index 8d20ae3..736139f 100644
+index 8d20ae3..dd85c8b 100644
 --- a/packages/apps/SetupWizard/app/src/main/res/values-night/colors.xml
 +++ b/packages/apps/SetupWizard/app/src/main/res/values-night/colors.xml
-@@ -1,13 +1,40 @@
+@@ -1,13 +1,41 @@
  <?xml version="1.0" encoding="utf-8"?>
  <!--
       SPDX-FileCopyrightText: The LineageOS Project
@@ -2318,15 +2364,16 @@ index 8d20ae3..736139f 100644
 +    <color name="kaeru_credit_kali">#58A6FF</color>
 +    <color name="kaeru_credit_blackarch">#FF5449</color>
 +    <color name="kaeru_credit_alpine">#38BDF8</color>
++    <color name="kaeru_credit_parrot">#2DD4BF</color>
 +    <color name="kaeru_credit_athena">#B388FF</color>
 +    <color name="kaeru_credit_lineage">#3DDC84</color>
 +    <color name="kaeru_posture_rf">#FFB74D</color>
  </resources>
 diff --git a/packages/apps/SetupWizard/app/src/main/res/values/colors.xml b/packages/apps/SetupWizard/app/src/main/res/values/colors.xml
-index 40c42e2..9874b18 100644
+index 40c42e2..24f5267 100644
 --- a/packages/apps/SetupWizard/app/src/main/res/values/colors.xml
 +++ b/packages/apps/SetupWizard/app/src/main/res/values/colors.xml
-@@ -2,30 +2,53 @@
+@@ -2,30 +2,54 @@
  <!--
       SPDX-FileCopyrightText: 2013 The CyanogenMod Project
       SPDX-FileCopyrightText: The LineageOS Project
@@ -2361,6 +2408,7 @@ index 40c42e2..9874b18 100644
 +    <color name="kaeru_credit_kali">#1D6FE2</color>
 +    <color name="kaeru_credit_blackarch">#C91D14</color>
 +    <color name="kaeru_credit_alpine">#0D597F</color>
++    <color name="kaeru_credit_parrot">#0E8C74</color>
 +    <color name="kaeru_credit_athena">#6C3CE9</color>
 +    <color name="kaeru_credit_lineage">#148248</color>
 +    <color name="kaeru_posture_rf">#B4690E</color>
@@ -2397,7 +2445,7 @@ index 40c42e2..9874b18 100644
 +    <color name="tv_list_item_text_focused">#041D10</color>
  </resources>
 diff --git a/packages/apps/SetupWizard/app/src/main/res/values/strings.xml b/packages/apps/SetupWizard/app/src/main/res/values/strings.xml
-index ed0a970..9c1a745 100644
+index ed0a970..0560155 100644
 --- a/packages/apps/SetupWizard/app/src/main/res/values/strings.xml
 +++ b/packages/apps/SetupWizard/app/src/main/res/values/strings.xml
 @@ -2,11 +2,12 @@
@@ -2544,7 +2592,7 @@ index ed0a970..9c1a745 100644
  
      <!-- Navigation page -->
      <string name="setup_navigation">Navigation</string>
-@@ -104,15 +152,35 @@
+@@ -104,15 +152,38 @@
      <string name="hide_gesture_hint">Hide gestural navigation hint</string>
  
      <!-- Theme page -->
@@ -2570,13 +2618,16 @@ index ed0a970..9c1a745 100644
 +    <string name="kaeru_credit_alpine_name">Alpine Linux</string>
 +    <string name="kaeru_credit_alpine_tag">Minimal · musl · Hardened</string>
 +    <string name="kaeru_credit_alpine_desc">Thank you to the Alpine Linux developers for a lean, security-focused musl rootfs ideal for fast, lightweight, and amnesic Dark Mode workflows.</string>
++    <string name="kaeru_credit_parrot_name">Parrot OS</string>
++    <string name="kaeru_credit_parrot_tag">Security · AnonSurf · Debian</string>
++    <string name="kaeru_credit_parrot_desc">Thank you to the Parrot Security team for a privacy-first Debian security distribution and the AnonSurf anonymity tooling that inspired Ryū KaeruOS\'s Parrot chroot.</string>
 +    <string name="kaeru_credit_athena_name">Athena OS</string>
 +    <string name="kaeru_credit_athena_tag">Role-Based Cybersec · Build Host</string>
 +    <string name="kaeru_credit_athena_desc">Thank you to the Athena OS team for pioneering role-driven cybersecurity workflows, offensive security design inspiration, and powering the Ryū KaeruOS build environment.</string>
 +    <string name="kaeru_credit_lineage_name">LineageOS</string>
 +    <string name="kaeru_credit_lineage_tag">Android 17 Foundation</string>
 +    <string name="kaeru_credit_lineage_desc">Thank you to the LineageOS Project and AOSP contributors for the clean, open, privacy-respecting Android foundation powering Ryū KaeruOS.</string>
-+    <string name="kaeru_credits_footer">Built on the KISS principle — Keep It Simple, Stupid.\nSpecial thanks to F-Droid, The Tor Project, Termux, KernelSU-Next, and every upstream FOSS contributor.</string>
++    <string name="kaeru_credits_footer">Built on the KISS principle — Keep It Simple, Stupid.\nSpecial thanks to F-Droid, The Tor Project, Termux, KernelSU-Next, AERA Recovery, and every upstream FOSS contributor.</string>
 +
      <!-- Finish Screen -->
 -    <string name="swipe_up_to_go_home">Swipe up to go home</string>
