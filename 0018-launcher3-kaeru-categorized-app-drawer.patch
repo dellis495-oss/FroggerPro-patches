@@ -611,7 +611,7 @@ new file mode 100644
 index 0000000000..7d4cf50eea
 --- /dev/null
 +++ b/packages/apps/Launcher3/src/com/android/launcher3/allapps/KaeruDrawerPrefs.java
-@@ -0,0 +1,335 @@
+@@ -0,0 +1,336 @@
 +/*
 + * Copyright (C) 2026 Ryū KaeruOS
 + *
@@ -691,6 +691,7 @@ index 0000000000..7d4cf50eea
 +    static {
 +        // Kaeru Suite
 +        DEFAULT_PKG_CATEGORY.put("org.froggerpro.ryuheart", CAT_KAERU);
++        DEFAULT_PKG_CATEGORY.put("org.froggerpro.dolphy", CAT_KAERU);
 +        DEFAULT_PKG_CATEGORY.put("org.froggerpro.files", CAT_KAERU);
 +        DEFAULT_PKG_CATEGORY.put("org.froggerpro.glyph", CAT_KAERU);
 +        DEFAULT_PKG_CATEGORY.put("org.froggerpro.osint", CAT_KAERU);
