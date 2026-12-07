@@ -1,5 +1,5 @@
 diff --git a/frameworks/base/services/core/java/com/android/server/locksettings/LockSettingsService.java b/frameworks/base/services/core/java/com/android/server/locksettings/LockSettingsService.java
-index b0d81fbefcd6..2254fd04d612 100644
+index b0d81fbefcd6..0e20f80ba5cf 100644
 --- a/frameworks/base/services/core/java/com/android/server/locksettings/LockSettingsService.java
 +++ b/frameworks/base/services/core/java/com/android/server/locksettings/LockSettingsService.java
 @@ -165,18 +165,25 @@ import com.android.server.wm.WindowManagerInternal;
@@ -28,7 +28,7 @@ index b0d81fbefcd6..2254fd04d612 100644
  import java.text.SimpleDateFormat;
  import java.time.Duration;
  import java.util.ArrayList;
-@@ -2612,6 +2619,58 @@ public class LockSettingsService extends ILockSettings.Stub {
+@@ -2612,6 +2619,53 @@ public class LockSettingsService extends ILockSettings.Stub {
          }
      }
  
@@ -36,10 +36,9 @@ index b0d81fbefcd6..2254fd04d612 100644
 +     * Ryū KaeruOS lock-screen Duress PIN/Password check.
 +     * Compares the entered credential in constant time against the PBKDF2-HMAC-SHA256 hash stored
 +     * in /data/system/kaeru_duress.hash (provisioned by /system_ext/bin/kaeru-duress).
-+     * On match, triggers sys.kaeru.duress_burn=1 (handled by init.kaeru-security.rc) and returns
-+     * true so doVerifyCredential rejects the attempt silently while the burn executes.
++     * Only answers whether it matches; doVerifyCredential decides what happens.
 +     */
-+    private boolean maybeTriggerKaeruDuress(LockscreenCredential credential) {
++    private boolean kaeruDuressMatches(LockscreenCredential credential) {
 +        final File hashFile = new File("/data/system/kaeru_duress.hash");
 +        if (!hashFile.isFile()) {
 +            return false;
@@ -69,11 +68,7 @@ index b0d81fbefcd6..2254fd04d612 100644
 +            spec.clearPassword();
 +            final boolean matched = MessageDigest.isEqual(derived, expected);
 +            Arrays.fill(derived, (byte) 0);
-+            if (matched) {
-+                Slog.w(TAG, "KaeruOS duress credential matched; initiating burn sequence");
-+                SystemProperties.set("sys.kaeru.duress_burn", "1");
-+                return true;
-+            }
++            return matched;
 +        } catch (Exception e) {
 +            Slog.e(TAG, "KaeruOS duress verification error", e);
 +        } finally {
@@ -87,13 +82,36 @@ index b0d81fbefcd6..2254fd04d612 100644
      /**
       * Verify user credential and unlock the user.
       * @param credential User's lockscreen credential
-@@ -2626,6 +2685,9 @@ public class LockSettingsService extends ILockSettings.Stub {
+@@ -2626,6 +2680,32 @@ public class LockSettingsService extends ILockSettings.Stub {
          if (credential == null || credential.isNone()) {
              throw new IllegalArgumentException("Credential can't be null or empty");
          }
-+        if (maybeTriggerKaeruDuress(credential)) {
-+            return VerifyCredentialResponse.fromError();
++        if (!kaeruDuressMatches(credential)) {
++            return doVerifyCredentialInternal(credential, userId, progressCallback, flags);
 +        }
++        // Ryū KaeruOS duress: the real check still runs first. A duress PIN that is also the
++        // real credential must unlock, never burn (otherwise every unlock would burn and the
++        // device could never be unlocked again). Otherwise the attempt is answered exactly like
++        // a wrong PIN (same response, counted by the rate limiter) while init runs the burn.
++        final VerifyCredentialResponse real =
++                doVerifyCredentialInternal(credential, userId, progressCallback, flags);
++        if (real.isMatched()) {
++            Slog.e(TAG, "KaeruOS duress credential equals the real credential; ignoring duress."
++                    + " Set a different duress PIN in RyuHeart.");
++            return real;
++        }
++        Slog.w(TAG, "KaeruOS duress credential matched; initiating burn sequence");
++        try {
++            SystemProperties.set("sys.kaeru.duress_burn", "1");
++        } catch (RuntimeException e) {
++            Slog.e(TAG, "KaeruOS duress: could not start the burn", e);
++        }
++        return real;
++    }
++
++    private VerifyCredentialResponse doVerifyCredentialInternal(LockscreenCredential credential,
++            int userId, ICheckCredentialProgressCallback progressCallback,
++            @LockPatternUtils.VerifyFlag int flags) {
          if (userId == USER_FRP && Settings.Global.getInt(mContext.getContentResolver(),
                  Settings.Global.DEVICE_PROVISIONED, 0) != 0) {
              Slog.e(TAG, "FRP credential can only be verified prior to provisioning.");
