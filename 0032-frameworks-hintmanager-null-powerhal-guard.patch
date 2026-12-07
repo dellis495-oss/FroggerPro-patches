@@ -1,0 +1,71 @@
+diff --git a/frameworks/base/services/core/java/com/android/server/power/hint/HintManagerService.java b/frameworks/base/services/core/java/com/android/server/power/hint/HintManagerService.java
+index 5d9e51289a1d..46102b7514e3 100644
+--- a/frameworks/base/services/core/java/com/android/server/power/hint/HintManagerService.java
++++ b/frameworks/base/services/core/java/com/android/server/power/hint/HintManagerService.java
+@@ -324,12 +324,10 @@ public final class HintManagerService extends SystemService {
+         mPowerHalVersion = 0;
+         mVendorApiLevel = Integer.parseInt(SystemProperties.get(PROPERTY_VENDOR_API_LEVEL, ""));
+         mUsesFmq = false;
+-        if (mPowerHal != null) {
+-            try {
+-                mSupportInfo = getSupportInfo();
+-            } catch (RemoteException e) {
+-                throw new IllegalStateException("Could not contact PowerHAL!", e);
+-            }
++        try {
++            mSupportInfo = getSupportInfo();
++        } catch (RemoteException e) {
++            throw new IllegalStateException("Could not contact PowerHAL!", e);
+         }
+         if (mSupportInfo.headroom.isCpuSupported) {
+             mCpuHeadroomCache = new HeadroomCache<>(2, mSupportInfo.headroom.cpuMinIntervalMillis);
+@@ -362,13 +360,16 @@ public final class HintManagerService extends SystemService {
+     }
+ 
+     SupportInfo getSupportInfo() throws RemoteException {
+-        try {
+-            mPowerHalVersion = mPowerHal.getInterfaceVersion();
+-            if (mPowerHalVersion >= 6) {
+-                return mPowerHal.getSupportInfo();
++        // Devices without an AIDL Power HAL still need the legacy capability defaults.
++        if (mPowerHal != null) {
++            try {
++                mPowerHalVersion = mPowerHal.getInterfaceVersion();
++                if (mPowerHalVersion >= 6) {
++                    return mPowerHal.getSupportInfo();
++                }
++            } catch (RemoteException e) {
++                throw new IllegalStateException("Could not contact PowerHAL!", e);
+             }
+-        } catch (RemoteException e) {
+-            throw new IllegalStateException("Could not contact PowerHAL!", e);
+         }
+ 
+         SupportInfo supportInfo = new SupportInfo();
+diff --git a/frameworks/base/services/tests/performancehinttests/src/com/android/server/power/hint/HintManagerServiceTest.java b/frameworks/base/services/tests/performancehinttests/src/com/android/server/power/hint/HintManagerServiceTest.java
+index 875c85d74f93..dc60f1bc6e98 100644
+--- a/frameworks/base/services/tests/performancehinttests/src/com/android/server/power/hint/HintManagerServiceTest.java
++++ b/frameworks/base/services/tests/performancehinttests/src/com/android/server/power/hint/HintManagerServiceTest.java
+@@ -1375,6 +1375,22 @@ public class HintManagerServiceTest {
+         assertTrue(service.hasChannel(TGID, UID));
+     }
+ 
++    @Test
++    public void testNoAidlPowerHalUsesUnsupportedHeadroomDefaults() throws Exception {
++        mIPowerMock = null;
++        when(mNativeWrapperMock.halGetHintSessionPreferredRate()).thenReturn(-1L);
++        HintManagerService service = createService();
++        SupportInfo supportInfo = service.getSupportInfo();
++        assertFalse(supportInfo.usesSessions);
++        assertFalse(supportInfo.headroom.isCpuSupported);
++        assertFalse(supportInfo.headroom.isGpuSupported);
++        assertFalse(supportInfo.compositionData.isSupported);
++        assertThrows(UnsupportedOperationException.class,
++                () -> service.getBinderServiceInstance().getCpuHeadroom(null));
++        assertThrows(UnsupportedOperationException.class,
++                () -> service.getBinderServiceInstance().getGpuHeadroom(null));
++    }
++
+     @Test
+     public void testHeadroomPowerHalNotSupported() throws Exception {
+         when(mIPowerMock.getInterfaceVersion()).thenReturn(5);

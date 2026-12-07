@@ -1,0 +1,14 @@
+diff --git a/external/hardened_malloc/androidtest/Android.bp b/external/hardened_malloc/androidtest/Android.bp
+index b5b83d0..1dc32ef 100644
+--- a/external/hardened_malloc/androidtest/Android.bp
++++ b/external/hardened_malloc/androidtest/Android.bp
+@@ -1,6 +1,6 @@
+-device_has_arm_mte = select(product_variable("device_has_arm_mte"), {
+-    any @ value: value,
+-})
++// LineageOS soong has no "device_has_arm_mte" product variable (GrapheneOS-only),
++// so the select() fails analysis. FroggerPro has no MTE: keep the tests off.
++device_has_arm_mte = false
+ 
+ java_test_host {
+     name: "HMallocTest",

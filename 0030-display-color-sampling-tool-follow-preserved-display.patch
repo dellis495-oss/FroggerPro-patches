@@ -1,0 +1,23 @@
+diff --git a/hardware/qcom-caf/sm8750/display/hal/libhistogram/Android.bp b/hardware/qcom-caf/sm8750/display/hal/libhistogram/Android.bp
+index ac9b50565c..a4d298614a 100644
+--- a/hardware/qcom-caf/sm8750/display/hal/libhistogram/Android.bp
++++ b/hardware/qcom-caf/sm8750/display/hal/libhistogram/Android.bp
+@@ -48,6 +49,8 @@ cc_library_shared {
+ 
+ cc_binary {
+     name: "color_sampling_tool",
++    // Links libhistogram, which preserved_display hands to the stock blob.
++    enabled: select(soong_config_variable("froggerpro", "preserved_display"), { true: false, default: unset }),
+ 
+     srcs: ["color_sampling_tool.cpp"],
+     shared_libs: [
+@@ -80,6 +83,8 @@ cc_binary {
+ 
+ cc_binary {
+     name: "color_sampling_test",
++    // Links libhistogram, which preserved_display hands to the stock blob.
++    enabled: select(soong_config_variable("froggerpro", "preserved_display"), { true: false, default: unset }),
+ 
+     srcs: ["ringbuffer_test.cpp"],
+     static_libs: [
+
