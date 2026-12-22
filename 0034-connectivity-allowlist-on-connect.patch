@@ -1,0 +1,20 @@
+diff --git a/packages/modules/Connectivity/service/src/com/android/server/ConnectivityService.java b/packages/modules/Connectivity/service/src/com/android/server/ConnectivityService.java
+index 7682d50826..b4ee719534 100644
+--- a/packages/modules/Connectivity/service/src/com/android/server/ConnectivityService.java
++++ b/packages/modules/Connectivity/service/src/com/android/server/ConnectivityService.java
+@@ -14006,6 +14006,15 @@ public class ConnectivityService extends IConnectivityManager.Stub
+                         mIngressRateLimit);
+             }
+ 
++            // Kaeru: networks created before they connect skip updateAllowedUidsForNetwork (it
++            // returns early while disconnected), leaving no entry in mNetIdToAllowlist. When such
++            // a network later becomes the default, updateUidDefaultNetworkRules() has nothing to
++            // promote, so no default UID-range rules are installed and every app loses routing.
++            // Register the allowlist now that the network is connected, before rematching.
++            if (!networkAgent.isVPN()) {
++                updateAllowedUidsForNetwork(networkAgent);
++            }
++
+             // Until parceled LinkProperties are sent directly to NetworkMonitor, the connect
+             // command must be sent after updating LinkProperties to maximize chances of
+             // NetworkMonitor seeing the correct LinkProperties when starting.
