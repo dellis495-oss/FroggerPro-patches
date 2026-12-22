@@ -1,0 +1,40 @@
+vendor/lineage: build the kernel with any relative OUT_DIR (needed for out-ryu-linux),
+and leave the Canvas image editor out of RyuKaeruOS.
+
+diff --git a/vendor/lineage/config/BoardConfigKernel.mk b/vendor/lineage/config/BoardConfigKernel.mk
+index e47be972..797af13e 100644
+--- a/vendor/lineage/config/BoardConfigKernel.mk
++++ b/vendor/lineage/config/BoardConfigKernel.mk
+@@ -193,10 +193,10 @@ ifneq ($(TARGET_KERNEL_ADDITIONAL_FLAGS),)
+ endif
+ 
+ # Set the out dir for the kernel's O= arg
+-# This needs to be an absolute path, so only set this if the standard out dir isn't used
++# This needs to be an absolute path; prepend $(BUILD_TOP)/ for any relative OUT_DIR (e.g. out, out-ryu-linux).
+ OUT_DIR_PREFIX := $(shell echo $(OUT_DIR) | sed -e 's|/target/.*$$||g')
+ KERNEL_BUILD_OUT_PREFIX :=
+-ifeq ($(OUT_DIR_PREFIX),out)
++ifeq ($(filter /%,$(OUT_DIR_PREFIX)),)
+     KERNEL_BUILD_OUT_PREFIX := $(BUILD_TOP)/
+ endif
+ 
+diff --git a/vendor/lineage/config/common_mobile.mk b/vendor/lineage/config/common_mobile.mk
+index 83ad397c..97352aa9 100644
+--- a/vendor/lineage/config/common_mobile.mk
++++ b/vendor/lineage/config/common_mobile.mk
+@@ -17,10 +17,14 @@ PRODUCT_PRODUCT_PROPERTIES += \
+ PRODUCT_PACKAGES += \
+     AvatarPicker \
+     Backgrounds \
+-    Canvas \
+     Glimpse \
+     LatinIME
+ 
++# RyuKaeruOS omits the Canvas image editor from its shipped app set.
++ifneq ($(TARGET_PRODUCT),ryukaeruos_FroggerPro)
++PRODUCT_PACKAGES += Canvas
++endif
++
+ ifeq ($(PRODUCT_TYPE), go)
+ PRODUCT_PACKAGES += \
+     Launcher3QuickStepGo
