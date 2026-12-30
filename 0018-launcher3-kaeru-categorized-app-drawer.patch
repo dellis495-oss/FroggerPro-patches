@@ -120,6 +120,19 @@ index c624c3530d..81a2ee098f 100644
          @JvmField val WORKSPACE_LOCK = backedUpItem("pref_workspace_lock", false)
          @JvmField
          val PROMISE_ICON_IDS = nonRestorableItem(InstallSessionHelper.PROMISE_ICON_IDS, "")
+diff --git a/packages/apps/Launcher3/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java b/packages/apps/Launcher3/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java
+index b5d4b5de84..1acf89a81a 100644
+--- a/packages/apps/Launcher3/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java
++++ b/packages/apps/Launcher3/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java
+@@ -318,7 +318,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
+         int layerBg = getContext().getColor(R.color.blur_shade_panel_bg);
+         mBottomSheetBackgroundColorOverBlur = ColorUtils.compositeColors(layerFg, layerBg);
+         mBottomSheetBackgroundColorBlurFallback = getContext().getColor(
+-                Utilities.isDarkTheme(getContext()) ? android.R.color.system_accent2_800
++                Utilities.isDarkTheme(getContext()) ? R.color.materialColorSurfaceDim
+                         : android.R.color.system_accent2_200);
+ 
+         mSearchUiManager.initializeSearch(this);
 diff --git a/packages/apps/Launcher3/src/com/android/launcher3/allapps/AlphabeticalAppsList.java b/packages/apps/Launcher3/src/com/android/launcher3/allapps/AlphabeticalAppsList.java
 index b0e467f94b..4c9c6893f1 100644
 --- a/packages/apps/Launcher3/src/com/android/launcher3/allapps/AlphabeticalAppsList.java
@@ -274,7 +287,7 @@ index b0e467f94b..4c9c6893f1 100644
          return appInfo != null && Objects.equals(appInfo.getTargetPackage(), PRIVATE_SPACE_PACKAGE);
      }
 diff --git a/packages/apps/Launcher3/src/com/android/launcher3/allapps/BaseAllAppsAdapter.java b/packages/apps/Launcher3/src/com/android/launcher3/allapps/BaseAllAppsAdapter.java
-index e63a08cccb..c3961c136e 100644
+index d2e844951c..c0da6cad04 100644
 --- a/packages/apps/Launcher3/src/com/android/launcher3/allapps/BaseAllAppsAdapter.java
 +++ b/packages/apps/Launcher3/src/com/android/launcher3/allapps/BaseAllAppsAdapter.java
 @@ -25,13 +25,20 @@ import static com.android.launcher3.allapps.SectionDecorationInfo.ROUND_TOP_RIGH
@@ -416,7 +429,7 @@ index e63a08cccb..c3961c136e 100644
      public void setIconFocusListener(OnFocusChangeListener focusListener) {
          mIconFocusListener = focusListener;
      }
-@@ -261,6 +338,10 @@ public abstract class BaseAllAppsAdapter
+@@ -265,6 +342,10 @@ public abstract class BaseAllAppsAdapter
                          R.layout.private_space_header, parent, false));
              case VIEW_TYPE_BOTTOM_VIEW_TO_SCROLL_TO:
                  return new ViewHolder(new View(mActivityContext.asContext()));
@@ -427,7 +440,7 @@ index e63a08cccb..c3961c136e 100644
              default:
                  if (mAdapterProvider.isViewSupported(viewType)) {
                      return mAdapterProvider.onCreateViewHolder(mLayoutInflater, parent, viewType);
-@@ -350,6 +431,22 @@ public abstract class BaseAllAppsAdapter
+@@ -354,6 +435,22 @@ public abstract class BaseAllAppsAdapter
              case VIEW_TYPE_WORK_EDU_CARD:
                  ((WorkEduCard) holder.itemView).setPosition(position);
                  break;
@@ -450,7 +463,7 @@ index e63a08cccb..c3961c136e 100644
              default:
                  if (mAdapterProvider.isViewSupported(holder.getItemViewType())) {
                      mAdapterProvider.onBindView(holder, position);
-@@ -397,6 +494,155 @@ public abstract class BaseAllAppsAdapter
+@@ -401,6 +498,156 @@ public abstract class BaseAllAppsAdapter
          return item.viewType;
      }
  
@@ -578,23 +591,24 @@ index e63a08cccb..c3961c136e 100644
 +        bg.setCornerRadius(16 * density);
 +        int strokePx = Math.max(1, Math.round(1 * density));
 +        if (active && isModeToggle) {
-+            // Active A-Z mode: crimson highlight
-+            bg.setColor(Color.parseColor("#33FF4D4D"));
-+            bg.setStroke(strokePx, Color.parseColor("#FF5E5E"));
-+            pill.setTextColor(Color.parseColor("#FF7A7A"));
++            // Active A-Z mode: Dragon Crimson highlight
++            bg.setColor(Color.parseColor("#33E83B30"));
++            bg.setStroke(strokePx, Color.parseColor("#E83B30"));
++            pill.setTextColor(Color.parseColor("#FCA5A5"));
 +        } else if (active) {
-+            // Active category tab: Kaeru emerald highlight
-+            bg.setColor(Color.parseColor("#2E3DDC84"));
++            // Active category tab: RyuHeart midnight steel blue + bright emerald outline
++            bg.setColor(Color.parseColor("#E6182A42"));
 +            bg.setStroke(strokePx, Color.parseColor("#3DDC84"));
 +            pill.setTextColor(Color.parseColor("#3DDC84"));
 +        } else if (isModeToggle) {
-+            bg.setColor(Color.parseColor("#CC161E2B"));
-+            bg.setStroke(strokePx, Color.parseColor("#448C9BAE"));
-+            pill.setTextColor(Color.parseColor("#CBD5E1"));
++            bg.setColor(Color.parseColor("#E6161F2A"));
++            bg.setStroke(strokePx, Color.parseColor("#593DDC84"));
++            pill.setTextColor(Color.parseColor("#EAEFF4"));
 +        } else {
-+            bg.setColor(Color.parseColor("#CC0F151E"));
-+            bg.setStroke(strokePx, Color.parseColor("#24FFFFFF"));
-+            pill.setTextColor(Color.parseColor("#A7B5C6"));
++            // Inactive category tabs: RyuHeart midnight navy + subtle emerald outline
++            bg.setColor(Color.parseColor("#E60F151D"));
++            bg.setStroke(strokePx, Color.parseColor("#4D3DDC84"));
++            pill.setTextColor(Color.parseColor("#CBD5E1"));
 +        }
 +        pill.setBackground(bg);
 +        pill.setClickable(true);
@@ -608,7 +622,7 @@ index e63a08cccb..c3961c136e 100644
      }
 diff --git a/packages/apps/Launcher3/src/com/android/launcher3/allapps/KaeruDrawerPrefs.java b/packages/apps/Launcher3/src/com/android/launcher3/allapps/KaeruDrawerPrefs.java
 new file mode 100644
-index 0000000000..7d4cf50eea
+index 0000000000..d7e2f8fa9a
 --- /dev/null
 +++ b/packages/apps/Launcher3/src/com/android/launcher3/allapps/KaeruDrawerPrefs.java
 @@ -0,0 +1,336 @@

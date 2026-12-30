@@ -1,0 +1,67 @@
+diff --git a/system/vold/model/PublicVolume.cpp b/system/vold/model/PublicVolume.cpp
+index bf7aaa6..90ae767 100644
+--- a/system/vold/model/PublicVolume.cpp
++++ b/system/vold/model/PublicVolume.cpp
+@@ -33,6 +33,7 @@
+ #include <private/android_filesystem_config.h>
+ #include <utils/Timers.h>
+ 
++#include <algorithm>
+ #include <fcntl.h>
+ #include <stdlib.h>
+ #include <sys/mount.h>
+diff --git a/vendor/lineage/release/flag_values/cp2a/RELEASE_PLATFORM_SECURITY_PATCH.textproto b/vendor/lineage/release/flag_values/cp2a/RELEASE_PLATFORM_SECURITY_PATCH.textproto
+index ebdbe0b7..36614333 100644
+--- a/vendor/lineage/release/flag_values/cp2a/RELEASE_PLATFORM_SECURITY_PATCH.textproto
++++ b/vendor/lineage/release/flag_values/cp2a/RELEASE_PLATFORM_SECURITY_PATCH.textproto
+@@ -1,4 +1,4 @@
+ name: "RELEASE_PLATFORM_SECURITY_PATCH"
+ value {
+-  string_value: "2026-11-01"
++  string_value: "2026-12-01"
+ }
+diff --git a/vendor/qcom/opensource/audio-hal/st-hal-ar/src/soundtriggerhw/SoundTriggerHw.cpp b/vendor/qcom/opensource/audio-hal/st-hal-ar/src/soundtriggerhw/SoundTriggerHw.cpp
+index 452161b..36a079f 100644
+--- a/vendor/qcom/opensource/audio-hal/st-hal-ar/src/soundtriggerhw/SoundTriggerHw.cpp
++++ b/vendor/qcom/opensource/audio-hal/st-hal-ar/src/soundtriggerhw/SoundTriggerHw.cpp
+@@ -95,7 +95,7 @@ void SoundTriggerHw::addSession(std::shared_ptr<SoundTriggerSession> &session)
+     std::lock_guard<std::mutex> lock(mMutex);
+     mSessions[session->getSessionHandle()] = session;
+ 
+-    STHAL_INFO(LOG_TAG, "handle %d, sessions %d", session->getSessionHandle(), mSessions.size());
++    STHAL_INFO(LOG_TAG, "handle %d, sessions %zu", session->getSessionHandle(), mSessions.size());
+ }
+ 
+ void SoundTriggerHw::removeSession(int32_t handle)
+diff --git a/vendor/qcom/opensource/audio-hal/st-hal-ar/src/utils/SharedMemoryWrapper.cpp b/vendor/qcom/opensource/audio-hal/st-hal-ar/src/utils/SharedMemoryWrapper.cpp
+index ee36a4d..af195ca 100644
+--- a/vendor/qcom/opensource/audio-hal/st-hal-ar/src/utils/SharedMemoryWrapper.cpp
++++ b/vendor/qcom/opensource/audio-hal/st-hal-ar/src/utils/SharedMemoryWrapper.cpp
+@@ -22,13 +22,13 @@ SharedMemoryWrapper::SharedMemoryWrapper(int fd, int size) :
+ {
+     if ((mSharedMemoryFd < 0) || !ashmem_valid(mSharedMemoryFd) ||
+         (mExpectedMmapSize != ashmem_get_size_region(mSharedMemoryFd))) {
+-            LOG_ALWAYS_FATAL("Invalid SharedMemory fd %d", __func__, mSharedMemoryFd);
++            LOG_ALWAYS_FATAL("%s: Invalid SharedMemory fd %d", __func__, mSharedMemoryFd);
+     } else {
+         STHAL_INFO(LOG_TAG, "SharedMemory fd %d, size %d", mSharedMemoryFd, size);
+ 
+         mSharedMemory = mmap(NULL, mExpectedMmapSize, PROT_READ, MAP_SHARED, mSharedMemoryFd, 0);
+         if (mSharedMemory == MAP_FAILED) {
+-            LOG_ALWAYS_FATAL("Failed to map SharedMemory fd %d", __func__, mSharedMemoryFd);
++            LOG_ALWAYS_FATAL("%s: Failed to map SharedMemory fd %d", __func__, mSharedMemoryFd);
+         }
+     }
+ }
+diff --git a/vendor/qcom/opensource/vibrator/aidl/Android.bp b/vendor/qcom/opensource/vibrator/aidl/Android.bp
+index e05ee96..a211738 100644
+--- a/vendor/qcom/opensource/vibrator/aidl/Android.bp
++++ b/vendor/qcom/opensource/vibrator/aidl/Android.bp
+@@ -31,6 +31,7 @@ cc_library_shared {
+ 
+ cc_binary {
+     name: "vendor.qti.hardware.vibrator.service",
++    enabled: false,
+     vendor: true,
+     relative_install_path: "hw",
+     init_rc: ["vendor.qti.hardware.vibrator.service.rc"],

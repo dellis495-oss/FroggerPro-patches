@@ -1,0 +1,58 @@
+diff --git a/frameworks/base/services/core/java/com/android/server/MasterClearReceiver.java b/frameworks/base/services/core/java/com/android/server/MasterClearReceiver.java
+index 6f2ecd82a79c..97d5b4e2e79c 100644
+--- a/frameworks/base/services/core/java/com/android/server/MasterClearReceiver.java
++++ b/frameworks/base/services/core/java/com/android/server/MasterClearReceiver.java
+@@ -54,10 +54,9 @@ public class MasterClearReceiver extends BroadcastReceiver {
+     @Override
+     public void onReceive(final Context context, final Intent intent) {
+         if (intent.getAction().equals(Intent.ACTION_REMOTE_INTENT)) {
+-            if (!"google.com".equals(intent.getStringExtra("from"))) {
+-                Slog.w(TAG, "Ignoring master clear request -- not from trusted server.");
+-                return;
+-            }
++            // RyuKaeruOS: nobody may wipe this phone through a Google push message.
++            Slog.w(TAG, "Ignoring remote master clear request.");
++            return;
+         }
+         if (Intent.ACTION_MASTER_CLEAR.equals(intent.getAction())) {
+             Slog.w(TAG, "The request uses the deprecated Intent#ACTION_MASTER_CLEAR, "
+diff --git a/frameworks/base/telephony/java/android/telephony/CarrierConfigManager.java b/frameworks/base/telephony/java/android/telephony/CarrierConfigManager.java
+index 54df026681fc..02be3da71426 100644
+--- a/frameworks/base/telephony/java/android/telephony/CarrierConfigManager.java
++++ b/frameworks/base/telephony/java/android/telephony/CarrierConfigManager.java
+@@ -5154,7 +5154,7 @@ public class CarrierConfigManager {
+ 
+         /**
+          * SUPL server host for SET Initiated & non-ES Network-Initiated SUPL requests.
+-         * Default to supl.google.com
++         * Default to none (RyuKaeruOS)
+          * @hide
+          */
+         public static final String KEY_SUPL_HOST_STRING = KEY_PREFIX + "supl_host";
+@@ -5290,10 +5290,11 @@ public class CarrierConfigManager {
+         private static PersistableBundle getDefaults() {
+             PersistableBundle defaults = new PersistableBundle();
+             defaults.putBoolean(KEY_PERSIST_LPP_MODE_BOOL, true);
+-            defaults.putString(KEY_SUPL_HOST_STRING, "supl.google.com");
++            // RyuKaeruOS: no Google location server. A carrier can still name its own.
++            defaults.putString(KEY_SUPL_HOST_STRING, "");
+             defaults.putString(KEY_SUPL_PORT_STRING, "7275");
+             defaults.putString(KEY_SUPL_VER_STRING, "0x20000");
+-            defaults.putString(KEY_SUPL_MODE_STRING, "1");
++            defaults.putString(KEY_SUPL_MODE_STRING, "0");
+             defaults.putString(KEY_SUPL_ES_STRING, "1");
+             defaults.putString(KEY_LPP_PROFILE_STRING, "2");
+             defaults.putString(KEY_USE_EMERGENCY_PDN_FOR_EMERGENCY_SUPL_STRING, "1");
+diff --git a/packages/modules/Connectivity/Tethering/src/com/android/networkstack/tethering/TetheringConfiguration.java b/packages/modules/Connectivity/Tethering/src/com/android/networkstack/tethering/TetheringConfiguration.java
+index dce7c440aa..4018c50f39 100644
+--- a/packages/modules/Connectivity/Tethering/src/com/android/networkstack/tethering/TetheringConfiguration.java
++++ b/packages/modules/Connectivity/Tethering/src/com/android/networkstack/tethering/TetheringConfiguration.java
+@@ -78,7 +78,7 @@ public class TetheringConfiguration {
+         "192.168.48.2", "192.168.48.254", "192.168.49.2", "192.168.49.254",
+     };
+ 
+-    private static final String[] DEFAULT_IPV4_DNS = {"8.8.4.4", "8.8.8.8"};
++    private static final String[] DEFAULT_IPV4_DNS = {"9.9.9.9", "1.1.1.1"};
+ 
+     @VisibleForTesting
+     public static final int TETHER_USB_RNDIS_FUNCTION = 0;

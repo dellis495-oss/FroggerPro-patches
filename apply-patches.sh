@@ -21,18 +21,31 @@ if [ ${#patches[@]} -eq 0 ]; then
     exit 0
 fi
 
+# Patches with pictures or fonts need git; patch(1) cannot write binary files.
+try() { # try <patch file> [--reverse] [--dry-run]
+    local f="$1"; shift
+    if grep -q '^GIT binary patch' "$f"; then
+        local a=()
+        for o in "$@"; do case "$o" in --dry-run) a+=(--check) ;; --reverse) a+=(--reverse) ;; esac; done
+        GIT_CEILING_DIRECTORIES="$SRC_ROOT/.." git apply -p1 "${a[@]}" "$f"
+    else
+        case " $* " in *" --reverse "*) set -- "$@" --force ;; *) set -- "$@" --forward ;; esac
+        patch -p1 "$@" <"$f"
+    fi
+}
+
 applied=0 skipped=0 failed=0
 for p in "${patches[@]}"; do
     name="$(basename "$p")"
     # Already applied? (reverse patch would apply cleanly)
-    if patch -p1 --reverse --dry-run --force <"$p" >/dev/null 2>&1; then
+    if try "$p" --reverse --dry-run >/dev/null 2>&1; then
         echo "SKIP (already applied): $name"
         skipped=$((skipped+1))
         continue
     fi
     # Applies cleanly forward?
-    if patch -p1 --forward --dry-run <"$p" >/dev/null 2>&1; then
-        patch -p1 --forward <"$p" >/dev/null
+    if try "$p" --dry-run >/dev/null 2>&1; then
+        try "$p" >/dev/null
         echo "APPLIED: $name"
         applied=$((applied+1))
     else
