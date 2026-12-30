@@ -1,0 +1,186 @@
+recovery: hooks for a device's own recovery (Ryu Recovery)
+
+Device gets four questions it may answer: whether an A/B update may be installed, whether USB
+debugging may start by itself, and its own confirmation for unsigned packages and for erasing
+data. The defaults keep the standard behavior. The device's screen library may use libpng and libcrypto.
+Without battery drivers the screen no longer waits 5 seconds for them, and the made-up 100% is marked.
+
+diff --git a/bootable/recovery/Android.bp b/bootable/recovery/Android.bp
+index 490fe0c8..67559e5b 100644
+--- a/bootable/recovery/Android.bp
++++ b/bootable/recovery/Android.bp
+@@ -307,7 +307,9 @@ cc_library_shared {
+     },
+     shared_libs: [
+         "libbase",
++        "libcrypto",
+         "liblog",
++        "libpng",
+         "librecovery_ui",
+     ],
+     // TARGET_RECOVERY_UI_LIB should be one of librecovery_ui_{default,wear,vr,ethernet} or a
+diff --git a/bootable/recovery/install/install.cpp b/bootable/recovery/install/install.cpp
+index 2e8b7655..6428d57b 100644
+--- a/bootable/recovery/install/install.cpp
++++ b/bootable/recovery/install/install.cpp
+@@ -408,6 +408,11 @@ static InstallResult TryUpdateBinary(Package* package, bool* wipe_cache,
+   bool has_metadata = ReadMetadataFromPackage(zip, &metadata);
+ 
+   const bool package_is_ab = has_metadata && get_value(metadata, "ota-type") == OtaTypeToString(OtaType::AB);
++  if (std::string reason; package_is_ab && !device->AllowAbUpdate(&reason)) {
++    LOG(ERROR) << "Refusing A/B update: " << reason;
++    ui->Print("%s\n", reason.c_str());
++    return INSTALL_NONE;
++  }
+   if (package_is_ab && !IsCancelUpdateSafe(device)) {
+     if (!IsCancelUpdateSafe(device)) {
+       if (!ask_to_cancel_ota(device)) {
+diff --git a/bootable/recovery/recovery.cpp b/bootable/recovery/recovery.cpp
+index 44c7261f..dd7b4611 100644
+--- a/bootable/recovery/recovery.cpp
++++ b/bootable/recovery/recovery.cpp
+@@ -179,6 +179,9 @@ bool ask_to_ab_reboot(Device* device) {
+ }
+ 
+ bool ask_to_continue_unverified(Device* device) {
++  if (auto answer = device->ConfirmUnverified(); answer.has_value()) {
++    return *answer;
++  }
+   if (get_build_type() == "user") {
+     return false;
+   } else {
+@@ -210,6 +213,9 @@ bool ask_to_continue_spl_downgrade(Device* device) {
+ }
+ 
+ static bool ask_to_wipe_data(Device* device) {
++  if (auto answer = device->ConfirmWipeData(); answer.has_value()) {
++    return *answer;
++  }
+   std::vector<std::string> headers{ "Format user data?", "This includes internal storage.", "THIS CANNOT BE UNDONE!" };
+   std::vector<std::string> items{ " Cancel", " Format data" };
+ 
+@@ -606,6 +612,7 @@ change_menu:
+       case Device::APPLY_ADB_SIDELOAD:
+       case Device::ENTER_RESCUE: {
+         save_current_log = true;
++        const bool unfinished_before = update_in_progress;
+         update_in_progress = true;
+         WriteUpdateInProgress();
+ 
+@@ -624,7 +631,7 @@ change_menu:
+           return reboot_action;
+         }
+         if (status == INSTALL_NONE) {
+-          update_in_progress = false;
++          update_in_progress = unfinished_before;
+         }
+         if (status == INSTALL_REBOOT_RECOVERY) {
+           return Device::REBOOT_RECOVERY;
+diff --git a/bootable/recovery/recovery_main.cpp b/bootable/recovery/recovery_main.cpp
+index 3dc4c400..c945a8bd 100644
+--- a/bootable/recovery/recovery_main.cpp
++++ b/bootable/recovery/recovery_main.cpp
+@@ -525,7 +525,7 @@ int main(int argc, char** argv) {
+   listener_thread.detach();
+ 
+   // Set up adb_keys and enable root before starting ADB.
+-  if (get_build_type() != "user" && !fastboot) {
++  if (get_build_type() != "user" && !fastboot && device->AutoStartAdb()) {
+     copy_userdata_files();
+     android::base::SetProperty("service.adb.root", "1");
+   }
+@@ -536,7 +536,9 @@ int main(int argc, char** argv) {
+   while (true) {
+     // We start adbd in recovery for the device with userdebug build or a unlocked bootloader.
+     std::string usb_config =
+-        fastboot ? "fastboot" : IsRoDebuggable() || IsDeviceUnlocked() ? "adb" : "none";
++        fastboot ? "fastboot"
++        : device->AutoStartAdb() && (IsRoDebuggable() || IsDeviceUnlocked()) ? "adb"
++                                                                            : "none";
+     std::string usb_state = android::base::GetProperty("sys.usb.state", "none");
+     if (fastboot) {
+       device->PreFastboot();
+diff --git a/bootable/recovery/recovery_ui/include/recovery_ui/device.h b/bootable/recovery/recovery_ui/include/recovery_ui/device.h
+index d33bda2d..8d03a8a7 100644
+--- a/bootable/recovery/recovery_ui/include/recovery_ui/device.h
++++ b/bootable/recovery/recovery_ui/include/recovery_ui/device.h
+@@ -161,6 +161,27 @@ class Device {
+     return true;
+   }
+ 
++  // Whether an A/B update may be installed now. An A/B update always overwrites the slot that is not
++  // running, which a device may use for something else. Fill in |reason| when returning false.
++  virtual bool AllowAbUpdate(std::string* /* reason */) {
++    return true;
++  }
++
++  // Whether USB debugging may start by itself where the build or an unlocked bootloader allows it,
++  // and whether its keys may be copied from /data. Otherwise only the user turns it on.
++  virtual bool AutoStartAdb() {
++    return true;
++  }
++
++  // The device's own question before installing a package that fails verification, and before
++  // erasing user data. No value means to use the standard behavior.
++  virtual std::optional<bool> ConfirmUnverified() {
++    return std::nullopt;
++  }
++  virtual std::optional<bool> ConfirmWipeData() {
++    return std::nullopt;
++  }
++
+   void SetBootState(const BootState* state);
+   // The getters for reason and stage may return std::nullopt until StartRecovery() is called. It's
+   // the caller's responsibility to perform the check and handle the exception.
+diff --git a/bootable/recovery/recovery_ui/include/recovery_ui/screen_ui.h b/bootable/recovery/recovery_ui/include/recovery_ui/screen_ui.h
+index 32990fb3..66deb050 100644
+--- a/bootable/recovery/recovery_ui/include/recovery_ui/screen_ui.h
++++ b/bootable/recovery/recovery_ui/include/recovery_ui/screen_ui.h
+@@ -541,6 +541,7 @@ class ScreenRecoveryUI : public RecoveryUI, public DrawInterface {
+   std::atomic<bool> batt_monitor_thread_stopped_{ false };
+   int32_t batt_capacity_;
+   bool charging_;
++  bool batt_known_ = false;  // false: batt_capacity_ is made up
+ 
+   // Switch the display to active one after graphics is ready
+   bool is_graphics_available;
+diff --git a/bootable/recovery/recovery_ui/screen_ui.cpp b/bootable/recovery/recovery_ui/screen_ui.cpp
+index 0dcc4c6d..7cc413ae 100644
+--- a/bootable/recovery/recovery_ui/screen_ui.cpp
++++ b/bootable/recovery/recovery_ui/screen_ui.cpp
+@@ -966,6 +966,15 @@ void ScreenRecoveryUI::update_progress_locked() {
+   gr_flip();
+ }
+ 
++static bool HasPowerSupplies() {
++  std::unique_ptr<DIR, decltype(&closedir)> dir(opendir("/sys/class/power_supply"), closedir);
++  if (dir == nullptr) return false;
++  while (const dirent* e = readdir(dir.get())) {
++    if (e->d_name[0] != '.') return true;
++  }
++  return false;
++}
++
+ void ScreenRecoveryUI::BattMonitorThreadLoop() {
+   using aidl::android::hardware::health::BatteryStatus;
+   using android::hardware::health::InitHealthdConfig;
+@@ -998,7 +1007,8 @@ void ScreenRecoveryUI::BattMonitorThreadLoop() {
+       android::status_t status;
+       while (t.duration() < 5s) {
+         status = batt_monitor->getProperty(android::BATTERY_PROP_CAPACITY, &prop);
+-        if (status == android::OK || !is_first_call) {
++        // Nothing to wait for if the battery drivers are not running; this holds the screen lock.
++        if (status == android::OK || !is_first_call || !HasPowerSupplies()) {
+           break;
+         }
+ 
+@@ -1011,7 +1021,8 @@ void ScreenRecoveryUI::BattMonitorThreadLoop() {
+ 
+       // If we can't read battery percentage, it may be a device without battery. In this
+       // situation, use 100 as a fake battery percentage.
+-      if (status != android::OK) {
++      batt_known_ = status == android::OK;
++      if (!batt_known_) {
+         prop.valueInt64 = 100;
+       }
+ 
