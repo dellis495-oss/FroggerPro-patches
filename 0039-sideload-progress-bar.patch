@@ -1,0 +1,16 @@
+diff --git a/system/update_engine/aosp/sideload_main.cc b/system/update_engine/aosp/sideload_main.cc
+index 68086ad5..abf52d00 100644
+--- a/system/update_engine/aosp/sideload_main.cc
++++ b/system/update_engine/aosp/sideload_main.cc
+@@ -77,9 +77,9 @@ class SideloadDaemonState : public DaemonStateInterface,
+       ReportStatus(android::base::StringPrintf("progress 0.5 0"));
+     }
+     if (status_ != status || fabs(progress - progress_) > 0.005) {
+-      ReportStatus(android::base::StringPrintf("set_progress %.lf", progress));
++      ReportStatus(android::base::StringPrintf("set_progress %.4f", progress));
++      progress_ = progress;  // only what was shown, so small steps add up
+     }
+-    progress_ = progress;
+     status_ = status;
+   }
+ 

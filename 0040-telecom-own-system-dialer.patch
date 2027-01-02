@@ -1,0 +1,32 @@
+diff --git a/packages/services/Telecomm/res/values/config.xml b/packages/services/Telecomm/res/values/config.xml
+index ee4b12b36..a5c9ab7ec 100644
+--- a/packages/services/Telecomm/res/values/config.xml
++++ b/packages/services/Telecomm/res/values/config.xml
+@@ -28,7 +28,7 @@
+     <bool name="allow_local_dtmf_tones">true</bool>
+ 
+     <!-- Class name for the default in-call UI Service [DO NOT TRANSLATE] -->
+-    <string name="incall_default_class" translatable="false">com.android.incallui.InCallServiceImpl</string>
++    <string name="incall_default_class" translatable="false">com.android.dialer/com.android.incallui.InCallServiceImpl</string>
+ 
+     <!-- Class name for the default main dialer activity [DO NOT TRANSLATE] -->
+     <string name="dialer_default_class" translatable="false">com.android.dialer.DialtactsActivity</string>
+diff --git a/packages/services/Telecomm/src/com/android/server/telecom/DefaultDialerCache.java b/packages/services/Telecomm/src/com/android/server/telecom/DefaultDialerCache.java
+index f18ad326d..6bade80aa 100644
+--- a/packages/services/Telecomm/src/com/android/server/telecom/DefaultDialerCache.java
++++ b/packages/services/Telecomm/src/com/android/server/telecom/DefaultDialerCache.java
+@@ -110,8 +110,12 @@ public class DefaultDialerCache {
+         int resourceId = Resources.getSystem().getIdentifier("config_defaultDialer", "string",
+                 "android");
+         String packageName = resources.getString(resourceId);
+-        mSystemDialerComponentName = new ComponentName(packageName,
+-                TelecomResourceId.getString(mContext, "incall_default_class"));
++        // incall_default_class may name the app too ("package/class"). The system dialer is the
++        // fallback for emergency calls and can then differ from the default dialer.
++        String inCallClass = TelecomResourceId.getString(mContext, "incall_default_class");
++        ComponentName fullName = ComponentName.unflattenFromString(inCallClass);
++        mSystemDialerComponentName = fullName != null ? fullName
++                : new ComponentName(packageName, inCallClass);
+ 
+         IntentFilter packageIntentFilter = new IntentFilter();
+         packageIntentFilter.addAction(Intent.ACTION_PACKAGE_CHANGED);

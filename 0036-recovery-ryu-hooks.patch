@@ -4,6 +4,8 @@ Device gets four questions it may answer: whether an A/B update may be installed
 debugging may start by itself, and its own confirmation for unsigned packages and for erasing
 data. The defaults keep the standard behavior. The device's screen library may use libpng and libcrypto.
 Without battery drivers the screen no longer waits 5 seconds for them, and the made-up 100% is marked.
+USB installs keep no copy of the package in memory: a 5 GB one used it all up and minadbd aborted.
+The fastboot menu starts with a harmless choice.
 
 diff --git a/bootable/recovery/Android.bp b/bootable/recovery/Android.bp
 index 490fe0c8..67559e5b 100644
@@ -19,6 +21,100 @@ index 490fe0c8..67559e5b 100644
          "librecovery_ui",
      ],
      // TARGET_RECOVERY_UI_LIB should be one of librecovery_ui_{default,wear,vr,ethernet} or a
+diff --git a/bootable/recovery/fastboot/fastboot.cpp b/bootable/recovery/fastboot/fastboot.cpp
+index 13b35938..cbf6dfde 100644
+--- a/bootable/recovery/fastboot/fastboot.cpp
++++ b/bootable/recovery/fastboot/fastboot.cpp
+@@ -31,9 +31,10 @@
+ #include "recovery_ui/ui.h"
+ 
+ static const std::vector<std::pair<std::string, Device::BuiltinAction>> kFastbootMenuActions{
+-  { "Reboot system now", Device::REBOOT_FROM_FASTBOOT },
++  // RyuKaeruOS: a harmless choice first. A second tap while this screen opens restarted the phone.
+   { "Enter recovery", Device::ENTER_RECOVERY },
+   { "Reboot to bootloader", Device::REBOOT_BOOTLOADER },
++  { "Reboot system now", Device::REBOOT_FROM_FASTBOOT },
+   { "Power off", Device::SHUTDOWN_FROM_FASTBOOT },
+ };
+ 
+diff --git a/bootable/recovery/fuse_sideload/fuse_sideload.cpp b/bootable/recovery/fuse_sideload/fuse_sideload.cpp
+index 2e8576e0..340f901f 100644
+--- a/bootable/recovery/fuse_sideload/fuse_sideload.cpp
++++ b/bootable/recovery/fuse_sideload/fuse_sideload.cpp
+@@ -73,8 +73,6 @@ static constexpr int NO_STATUS_EXIT = 2;
+ 
+ using SHA256Digest = std::array<uint8_t, SHA256_DIGEST_LENGTH>;
+ 
+-#define INSTALL_REQUIRED_MEMORY (1024 * 1024 * 1024)
+-
+ struct fuse_data {
+   android::base::unique_fd ffd;  // file descriptor for the fuse socket
+ 
+@@ -102,33 +100,6 @@ struct fuse_data {
+   uint8_t** block_cache;          // Block cache data
+ };
+ 
+-static uint64_t free_memory() {
+-  uint64_t mem = 0;
+-  FILE* fp = fopen("/proc/meminfo", "r");
+-  if (fp) {
+-    char buf[256];
+-    char* linebuf = buf;
+-    size_t buflen = sizeof(buf);
+-    while (getline(&linebuf, &buflen, fp) > 0) {
+-      char* key = buf;
+-      char* val = strchr(buf, ':');
+-      *val = '\0';
+-      ++val;
+-      if (strcmp(key, "MemFree") == 0) {
+-        mem += strtoul(val, nullptr, 0) * 1024;
+-      }
+-      if (strcmp(key, "Buffers") == 0) {
+-        mem += strtoul(val, nullptr, 0) * 1024;
+-      }
+-      if (strcmp(key, "Cached") == 0) {
+-        mem += strtoul(val, nullptr, 0) * 1024;
+-      }
+-    }
+-    fclose(fp);
+-  }
+-  return mem;
+-}
+-
+ static int block_cache_fetch(struct fuse_data* fd, uint32_t block) {
+   if (fd->block_cache == nullptr) {
+     return -1;
+@@ -442,9 +413,6 @@ int run_fuse_sideload(std::unique_ptr<FuseDataProvider>&& provider, const char*
+   fd.block_size = block_size;
+   fd.file_blocks = (file_size == 0) ? 0 : (((file_size - 1) / block_size) + 1);
+ 
+-  uint64_t mem = free_memory();
+-  uint64_t avail = mem - (INSTALL_REQUIRED_MEMORY + fd.file_blocks * sizeof(uint8_t*));
+-
+   int result;
+   if (fd.file_blocks > (1 << 18)) {
+     fprintf(stderr, "file has too many blocks (%u)\n", fd.file_blocks);
+@@ -474,18 +442,8 @@ int run_fuse_sideload(std::unique_ptr<FuseDataProvider>&& provider, const char*
+   fd.block_cache_max_size = 0;
+   fd.block_cache_size = 0;
+   fd.block_cache = nullptr;
+-  if (mem > avail) {
+-    uint32_t max_size = avail / fd.block_size;
+-    if (max_size > fd.file_blocks) {
+-      max_size = fd.file_blocks;
+-    }
+-    // The cache must be at least 1% of the file size or two blocks,
+-    // whichever is larger.
+-    if (max_size >= fd.file_blocks / 100 && max_size >= 2) {
+-      fd.block_cache_max_size = max_size;
+-      fd.block_cache = (uint8_t**)calloc(fd.file_blocks, sizeof(uint8_t*));
+-    }
+-  }
++  // RyuKaeruOS: no block cache. Keeping every block of a 5 GB package used up malloc after about
++  // 200 MB and minadbd aborted, so no USB install could finish. The PC sends blocks again instead.
+ 
+   fd.ffd.reset(open("/dev/fuse", O_RDWR));
+   if (fd.ffd == -1) {
 diff --git a/bootable/recovery/install/install.cpp b/bootable/recovery/install/install.cpp
 index 2e8b7655..6428d57b 100644
 --- a/bootable/recovery/install/install.cpp
