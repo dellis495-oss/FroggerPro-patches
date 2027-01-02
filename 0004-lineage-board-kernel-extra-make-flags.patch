@@ -10,9 +10,11 @@ would build a duplicate btpower.ko if passed to the main kernel.
 
 Apply from the source root with: patch -p1 < this_file   (or git apply)
 
+diff --git a/vendor/lineage/build/tasks/kernel.mk b/vendor/lineage/build/tasks/kernel.mk
+index 1697d55..f583b8e 100644
 --- a/vendor/lineage/build/tasks/kernel.mk
 +++ b/vendor/lineage/build/tasks/kernel.mk
-@@ -278,6 +278,15 @@
+@@ -278,6 +278,15 @@ ifneq ($(TARGET_KERNEL_KCONFIG_EXT_PREFIX),)
      KERNEL_MAKE_FLAGS += KCONFIG_EXT_PREFIX=$(shell python3 -c 'import os,sys;print(os.path.relpath(*(sys.argv[1:])))' $(TARGET_KERNEL_KCONFIG_EXT_PREFIX) $(KERNEL_SRC))/
  endif
  
@@ -28,12 +30,21 @@ Apply from the source root with: patch -p1 < this_file   (or git apply)
  # Internal implementation of make-kernel-target
  # $(1): output path (The value passed to O=)
  # $(2): target to build (eg. defconfig, modules, dtbo.img)
-@@ -535,8 +544,8 @@
+@@ -386,6 +395,7 @@ define build-image-kernel-modules-lineage
+     mkdir -p $(4)/lib/modules/0.0/$(3)lib/modules$(6)
+     cp $(1) $(4)/lib/modules/0.0/$(3)lib/modules$(6)
+     if [ -n "$(8)" ]; then cp -r $(8) $(4)/lib/modules/0.0/; fi
++    touch $(4)/lib/modules/0.0/modules.order $(4)/lib/modules/0.0/modules.builtin $(4)/lib/modules/0.0/modules.builtin.modinfo
+     $(DEPMOD) -ae -F $(KERNEL_OUT)/System.map -b $(4) 0.0 2>$(4)/depmod_stderr
+     cat $(4)/depmod_stderr >&2
+     if { grep -q "needs unknown symbol" $(4)/depmod_stderr; }; then \
+@@ -534,8 +544,9 @@ $(TARGET_PREBUILT_INT_KERNEL): $(KERNEL_CONFIG) $(DEPMOD) $(DTC) $(KERNEL_MODULE
+ 				rpath=$$(python3 -c 'import os,sys;print(os.path.relpath(*(sys.argv[1:])))' $(TARGET_KERNEL_EXT_MODULE_ROOT) $(KERNEL_SRC)); \
  				$(foreach p, $(TARGET_KERNEL_EXT_MODULES),\
  					$$pwd; \
- 					extra_syms=$$(find $(abspath $(KERNEL_OUT))/vendor -name Module.symvers ! -path "*/$(word 1,$(subst :, ,$(p)))/Module.symvers" 2>/dev/null | tr '\n' ' '); \
--					$(call $(if $(filter $(word 2,$(subst :, ,$(p))),kbuild),make-kbuild-module-target,make-external-module-target),$(word 1,$(subst :, ,$(p))),$$rpath,KBUILD_EXTRA_SYMBOLS="$$extra_syms") || exit "$$?";  \
--					$(call $(if $(filter $(word 2,$(subst :, ,$(p))),kbuild),make-kbuild-module-target,make-external-module-target),$(word 1,$(subst :, ,$(p))),$$rpath,INSTALL_MOD_PATH=$(MODULES_INTERMEDIATES) INSTALL_MOD_STRIP=1 KERNEL_UAPI_HEADERS_DIR=$(KERNEL_OUT) KBUILD_EXTRA_SYMBOLS="$$extra_syms" modules_install)) || exit "$$?"; \
+-					$(call $(if $(filter $(word 2,$(subst :, ,$(p))),kbuild),make-kbuild-module-target,make-external-module-target),$(word 1,$(subst :, ,$(p))),$$rpath,) || exit "$$?";  \
+-					$(call $(if $(filter $(word 2,$(subst :, ,$(p))),kbuild),make-kbuild-module-target,make-external-module-target),$(word 1,$(subst :, ,$(p))),$$rpath,INSTALL_MOD_PATH=$(MODULES_INTERMEDIATES) INSTALL_MOD_STRIP=1 KERNEL_UAPI_HEADERS_DIR=$(KERNEL_OUT) modules_install)) || exit "$$?"; \
++					extra_syms=$$(find $(abspath $(KERNEL_OUT))/vendor -name Module.symvers ! -path "*/$(word 1,$(subst :, ,$(p)))/Module.symvers" 2>/dev/null | tr '\n' ' '); \
 +					$(call $(if $(filter $(word 2,$(subst :, ,$(p))),kbuild),make-kbuild-module-target,make-external-module-target),$(word 1,$(subst :, ,$(p))),$$rpath,KBUILD_EXTRA_SYMBOLS="$$extra_syms" $(BOARD_KERNEL_EXTRA_MAKE_FLAGS)) || exit "$$?";  \
 +					$(call $(if $(filter $(word 2,$(subst :, ,$(p))),kbuild),make-kbuild-module-target,make-external-module-target),$(word 1,$(subst :, ,$(p))),$$rpath,INSTALL_MOD_PATH=$(MODULES_INTERMEDIATES) INSTALL_MOD_STRIP=1 KERNEL_UAPI_HEADERS_DIR=$(KERNEL_OUT) KBUILD_EXTRA_SYMBOLS="$$extra_syms" $(BOARD_KERNEL_EXTRA_MAKE_FLAGS) modules_install)) || exit "$$?"; \
  			) \
